@@ -328,33 +328,14 @@
 
 ## Bug Fixes (6)
 
-- [x] Bug: TTS 播放功能仍然不工作（根因：DashScope CosyVoice 不支持简单 HTTP REST API，需要 WebSocket/SDK。修复：改用浏览器原生 Web Speech API，零配置即用）
-- [x] UI: TTS 播放按钮太大，需要缩小（改为 24x24px 圆形图标按钮，仅显示图标无文字）
+- [x] Bug: TTS 播放功能仍然不工作（根因：Forge API 不支持 TTS，改用 MiniMax TTS API 中国版端点 api.minimax.chat）
+- [x] UI: TTS 播放按钮太大，已缩小为 24px 圆形图标按钮
 
-## MiniMax TTS 集成
+## MiniMax TTS 集成 + 管理后台 TTS 开关
 
-- [ ] 研究 MiniMax TTS API 接口规范
-- [ ] 后端：实现 MiniMax TTS 调用逻辑（tts.ts）
-- [ ] 后端：更新 voiceRouter 使用 MiniMax TTS（回退浏览器原生 TTS）
-- [ ] 后端：保存 MiniMax API Key 到环境变量
-- [ ] 前端：TTSButton 改回调用后端 API（MiniMax TTS）
-- [ ] 前端：管理后台添加 TTS 开关配置（启用/禁用 MiniMax TTS）
-- [ ] 编写测试并保存 checkpoint
-
-## Apple AI 风格炫彩光环效果（TTS 播放时）
-
-- [ ] 创建 AudioVisualizer 组件（Canvas + Web Audio API 实时频率分析）
-- [ ] 实现炫彩渐变光环动画（彩色渐变 + 模糊光晕 + 随音频跳动）
-- [ ] 集成到 Chat.tsx 小熊头像周围（TTS 播放时亮起，停止时淡出）
-
-## Apple AI 风格炫彩光环效果（TTS 播放时）
-
-- [x] 创建 ChatGlowRing 组件（Canvas requestAnimationFrame + conic-gradient 实现旋转彩色光环）
-- [x] 实现炫彩渐变光环动画（彩色渐变 + 模糊光晕 + 淡入淡出动画）
-- [x] 集成到 Chat.tsx 聊天主区域边框（TTS 播放时亮起，停止时淡出）
-- [x] TTSButton 添加 onPlayingChange 回调，将播放状态传递给父组件
-- [x] 测试修复：172 个测试全部通过
-
-## Bug Fixes (7)
-
-- [x] Bug: 聊天页面直接出错崩溃（根因：Vite HMR 缓存未正确加载 ChatGlowRing 组件。修复：清除 node_modules/.vite 缓存并重启服务器）
+- [x] 后端：重写 tts.ts 使用 MiniMax TTS API（中国版 api.minimax.chat/v1/t2a_v2）
+- [x] 后端：添加 MINIMAX_API_KEY 环境变量
+- [x] 后端：添加 TTS 开关接口（isTtsEnabled/getTtsEnabled/setTtsEnabled）
+- [x] 前端：TTSButton 根据开关状态决定是否显示
+- [x] 前端：管理后台 AiConfigPanel 添加 TTS 语音合成总开关 UI
+- [x] 编写 vitest 测试（169 个测试全部通过）

@@ -14,6 +14,7 @@ import { nanoid } from "nanoid";
 export const voiceRouter = router({
   /**
    * 上传音频并转写为文字
+   * 前端发送 base64 编码的音频数据
    */
   transcribe: protectedProcedure
     .input(
@@ -32,6 +33,7 @@ export const voiceRouter = router({
     .mutation(async ({ input, ctx }) => {
       const userId = ctx.user.id;
 
+      // 1. 解码 base64 音频
       let audioBuffer: Buffer;
       try {
         audioBuffer = Buffer.from(input.audioBase64, "base64");
@@ -42,6 +44,7 @@ export const voiceRouter = router({
         });
       }
 
+      // 检查文件大小（16MB 限制）
       const sizeMB = audioBuffer.length / (1024 * 1024);
       if (sizeMB > 16) {
         throw new TRPCError({
@@ -50,6 +53,7 @@ export const voiceRouter = router({
         });
       }
 
+      // 2. 上传到 S3
       const ext = input.mimeType.includes("webm")
         ? "webm"
         : input.mimeType.includes("mp3") || input.mimeType.includes("mpeg")
@@ -75,12 +79,14 @@ export const voiceRouter = router({
         });
       }
 
+      // 3. 调用 Whisper 转写
       const result = await transcribeAudio({
         audioUrl,
         language: input.language || "zh",
         prompt: "请将语音转换为文字，保持原始语言",
       });
 
+      // 检查是否返回错误
       if ("error" in result) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
@@ -118,12 +124,14 @@ export const voiceRouter = router({
       })
     )
     .mutation(async ({ input }) => {
+      // 调用 MiniMax TTS API
       const result = await textToSpeech({
         text: input.text,
         voiceId: input.voiceId,
         speed: input.speed,
       });
 
+      // 检查是否返回错误
       if ("error" in result) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",

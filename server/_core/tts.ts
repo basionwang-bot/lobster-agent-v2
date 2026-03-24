@@ -1,8 +1,7 @@
 /**
  * Text-to-Speech helper
  *
- * Primary: MiniMax TTS API (China endpoint: api.minimax.chat)
- * Uses ENV.minimaxApiKey directly — no external provider config needed
+ * Primary: MiniMax TTS API (using ENV.minimaxApiKey)
  */
 import { ENV } from "./env";
 
@@ -26,8 +25,8 @@ export type TTSError = {
 const MAX_TEXT_LENGTH = 10000;
 
 /**
- * Convert text to speech audio using MiniMax TTS API (China)
- * Returns a direct audio URL (valid for ~24 hours)
+ * Convert text to speech audio using MiniMax TTS API
+ * Returns a direct audio URL (valid for 24 hours)
  */
 export async function textToSpeech(
   options: TTSOptions
@@ -78,8 +77,8 @@ export async function textToSpeech(
 }
 
 /**
- * Call MiniMax TTS API (v1/t2a_v2) — China endpoint
- * Uses output_format: "url" to get a direct audio URL
+ * Call MiniMax TTS API (v1/t2a_v2)
+ * Uses output_format: "url" to get a direct audio URL (valid 24h)
  */
 async function callMinimaxTts(
   text: string,
@@ -88,7 +87,7 @@ async function callMinimaxTts(
   speed?: number
 ): Promise<TTSResult | TTSError> {
   try {
-    const url = "https://api.minimax.chat/v1/t2a_v2";
+    const url = "https://api.minimax.io/v1/t2a_v2";
 
     const response = await fetch(url, {
       method: "POST",

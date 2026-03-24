@@ -9,3 +9,4 @@ export const ENV = {
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   minimaxApiKey: process.env.MINIMAX_API_KEY ?? "",
 };
+

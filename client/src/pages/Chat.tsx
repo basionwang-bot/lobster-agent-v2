@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Send, Plus, Brain, Zap, Shield, Loader2, MessageCircle, Trash2, Mic } from "lucide-react";
 import VoiceRecorder from "@/components/VoiceRecorder";
 import TTSButton from "@/components/TTSButton";
+import ChatGlowRing from "@/components/ChatGlowRing";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
@@ -41,6 +42,7 @@ export default function Chat() {
   const [streamContent, setStreamContent] = useState("");
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [isTtsPlaying, setIsTtsPlaying] = useState(false);
 
   // Fetch bear data
   const bearQuery = trpc.bear.mine.useQuery(undefined, {
@@ -421,8 +423,6 @@ export default function Chat() {
 
         {/* Main Chat Area */}
         <div className="flex-1 flex flex-col relative">
-          {/* Apple AI 风格炫彩光环 */}
-          <ChatGlowRing isPlaying={isTtsPlaying} />
           {/* Chat Background */}
           <div
             className="absolute inset-0 opacity-15"
@@ -500,10 +500,7 @@ export default function Chat() {
                         )}
                       </div>
                       {msg.role === "assistant" && msg.content && (
-                        <TTSButton
-                          text={msg.content}
-                          onPlayingChange={setIsTtsPlaying}
-                        />
+                        <TTSButton text={msg.content} />
                       )}
                     </div>
                     {msg.role === "user" && (

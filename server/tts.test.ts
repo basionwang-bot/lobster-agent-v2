@@ -1,4 +1,12 @@
-import { describe, it, expect } from "vitest";
+/**
+ * TTS 单元测试
+ * 使用 mock 替代真实 API 调用，确保在 CI/沙盒环境中也能通过
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// Mock fetch globally
+const mockFetch = vi.fn();
+vi.stubGlobal("fetch", mockFetch);
 
 describe("MiniMax TTS API Key Validation", () => {
   it("should have MINIMAX_API_KEY environment variable set", () => {
@@ -7,48 +15,83 @@ describe("MiniMax TTS API Key Validation", () => {
     expect(apiKey).not.toBe("");
     expect(apiKey!.length).toBeGreaterThan(10);
   });
+});
 
-  it("should successfully call MiniMax TTS API with a short test text", async () => {
-    const apiKey = process.env.MINIMAX_API_KEY;
-    if (!apiKey) {
-      console.warn("Skipping: MINIMAX_API_KEY not set");
-      return;
-    }
+describe("textToSpeech function", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-    const response = await fetch("https://api.minimax.io/v1/t2a_v2", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "speech-2.8-hd",
-        text: "你好",
-        stream: false,
-        voice_setting: {
-          voice_id: "Chinese (Mandarin)_Warm_Girl",
-          speed: 1.0,
-          vol: 1,
-          pitch: 0,
-        },
-        audio_setting: {
-          sample_rate: 32000,
-          bitrate: 128000,
-          format: "mp3",
-          channel: 1,
-        },
-        language_boost: "Chinese",
-        output_format: "url",
+  it("should return audioUrl on successful API call", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        base_resp: { status_code: 0, status_msg: "success" },
+        data: { audio: "https://api.minimax.chat/audio/test-audio-123.mp3" },
       }),
+    } as Response);
+
+    const { textToSpeech } = await import("./_core/tts");
+    const result = await textToSpeech({ text: "你好，世界" });
+
+    expect("error" in result).toBe(false);
+    if (!("error" in result)) {
+      expect(result.audioUrl).toMatch(/^https?:\/\//);
+      expect(result.contentType).toBe("audio/mpeg");
+    }
+  });
+
+  it("should return error when text is too long", async () => {
+    const { textToSpeech } = await import("./_core/tts");
+    const longText = "a".repeat(10001);
+    const result = await textToSpeech({ text: longText });
+
+    expect("error" in result).toBe(true);
+    if ("error" in result) {
+      expect(result.code).toBe("TEXT_TOO_LONG");
+    }
+  });
+
+  it("should return error when API returns non-zero status_code", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        base_resp: { status_code: 2049, status_msg: "invalid api key" },
+      }),
+    } as Response);
+
+    const { textToSpeech } = await import("./_core/tts");
+    const result = await textToSpeech({ text: "测试" });
+
+    expect("error" in result).toBe(true);
+    if ("error" in result) {
+      expect(result.code).toBe("SERVICE_ERROR");
+    }
+  });
+
+  it("should use custom voiceId and speed when provided", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        base_resp: { status_code: 0, status_msg: "success" },
+        data: { audio: "https://api.minimax.chat/audio/custom-voice.mp3" },
+      }),
+    } as Response);
+
+    const { textToSpeech } = await import("./_core/tts");
+    const result = await textToSpeech({
+      text: "测试自定义音色",
+      voiceId: "male-qn-qingse",
+      speed: 1.2,
     });
 
-    expect(response.ok).toBe(true);
+    expect("error" in result).toBe(false);
+    if (!("error" in result)) {
+      expect(result.audioUrl).toContain("custom-voice.mp3");
+    }
 
-    const data = (await response.json()) as any;
-    expect(data.base_resp.status_code).toBe(0);
-    expect(data.data?.audio).toBeDefined();
-    expect(typeof data.data.audio).toBe("string");
-    // The audio URL should be a valid URL
-    expect(data.data.audio).toMatch(/^https?:\/\//);
-  }, 30000); // 30s timeout for API call
+    const callBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(callBody.voice_setting.voice_id).toBe("male-qn-qingse");
+    expect(callBody.voice_setting.speed).toBe(1.2);
+  });
 });

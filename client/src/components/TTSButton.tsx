@@ -1,8 +1,7 @@
 /**
  * TTS 播放按钮组件
  * 调用后端 MiniMax TTS API 将小熊回复转为语音并播放
- * 小巧的圆形图标按钮，仅显示图标
- * 根据管理员 TTS 开关决定是否显示
+ * 小巧的圆形图标按钮
  */
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Volume2, VolumeX, Loader2 } from "lucide-react";
@@ -11,11 +10,8 @@ import { trpc } from "@/lib/trpc";
 interface TTSButtonProps {
   text: string;
   className?: string;
-  /** 播放状态变化回调，用于触发外部光环效果 */
-  onPlayingChange?: (isPlaying: boolean) => void;
 }
 
-/** Strip markdown so the speech sounds natural */
 function cleanTextForSpeech(raw: string): string {
   return raw
     .replace(/\*\*(.*?)\*\*/g, "$1")
@@ -28,25 +24,13 @@ function cleanTextForSpeech(raw: string): string {
     .trim();
 }
 
-export default function TTSButton({ text, className = "", onPlayingChange }: TTSButtonProps) {
+export default function TTSButton({ text, className = "" }: TTSButtonProps) {
   const [status, setStatus] = useState<"idle" | "loading" | "playing" | "error">("idle");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cachedUrlRef = useRef<string | null>(null);
 
-  // Check if TTS is enabled by admin
-  const ttsEnabledQuery = trpc.aiConfig.isTtsEnabled.useQuery(undefined, {
-    staleTime: 60_000,
-    retry: false,
-  });
-
   const ttsMutation = trpc.voice.tts.useMutation();
 
-  // Notify parent when playing state changes
-  useEffect(() => {
-    onPlayingChange?.(status === "playing");
-  }, [status, onPlayingChange]);
-
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (audioRef.current) {
@@ -57,7 +41,6 @@ export default function TTSButton({ text, className = "", onPlayingChange }: TTS
   }, []);
 
   const handleClick = useCallback(async () => {
-    // If playing, stop
     if (status === "playing" && audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -65,19 +48,16 @@ export default function TTSButton({ text, className = "", onPlayingChange }: TTS
       return;
     }
 
-    // If loading, ignore
     if (status === "loading") return;
 
     const cleaned = cleanTextForSpeech(text);
     if (!cleaned) return;
 
-    // Truncate if too long
     const truncated = cleaned.length > 4000 ? cleaned.slice(0, 4000) : cleaned;
 
     try {
       setStatus("loading");
 
-      // Use cached URL if available
       let audioUrl = cachedUrlRef.current;
 
       if (!audioUrl) {
@@ -88,13 +68,12 @@ export default function TTSButton({ text, className = "", onPlayingChange }: TTS
         cachedUrlRef.current = audioUrl;
       }
 
-      // Play audio
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
       }
 
-      const audio = new Audio(audioUrl);
+      const audio = new Audio(audioUrl!);
       audioRef.current = audio;
 
       audio.onended = () => {
@@ -115,11 +94,6 @@ export default function TTSButton({ text, className = "", onPlayingChange }: TTS
       setTimeout(() => setStatus("idle"), 2000);
     }
   }, [text, status, ttsMutation]);
-
-  // Don't render if TTS is disabled or still loading
-  if (ttsEnabledQuery.isLoading || !ttsEnabledQuery.data?.enabled) {
-    return null;
-  }
 
   const iconSize = "w-3 h-3";
 
