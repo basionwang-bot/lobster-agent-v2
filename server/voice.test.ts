@@ -24,7 +24,7 @@ vi.mock("./_core/voiceTranscription", () => ({
 // Mock textToSpeech
 vi.mock("./_core/tts", () => ({
   textToSpeech: vi.fn().mockResolvedValue({
-    audioUrl: "https://api.minimax.chat/audio/test123.mp3",
+    audioBuffer: Buffer.from("fake-mp3-audio-data"),
     contentType: "audio/mpeg",
   }),
 }));
@@ -66,8 +66,14 @@ function createUnauthContext(): TrpcContext {
 }
 
 describe("voice.transcribe", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    // Re-setup TTS mock after reset
+    const { textToSpeech } = await import("./_core/tts");
+    (textToSpeech as ReturnType<typeof vi.fn>).mockResolvedValue({
+      audioUrl: "https://api.minimax.chat/audio/test123.mp3",
+      contentType: "audio/mpeg",
+    });
   });
 
   it("should transcribe audio successfully", async () => {
@@ -189,9 +195,9 @@ describe("voice.transcribe", () => {
 describe("voice.tts", () => {
   beforeEach(async () => {
     vi.resetAllMocks();
-    // Re-setup TTS mock after reset so each test gets a fresh mock with return value
-    const ttsModule = await import("./_core/tts");
-    vi.mocked(ttsModule.textToSpeech).mockResolvedValue({
+    // Re-setup TTS mock after reset
+    const { textToSpeech } = await import("./_core/tts");
+    (textToSpeech as ReturnType<typeof vi.fn>).mockResolvedValue({
       audioUrl: "https://api.minimax.chat/audio/test123.mp3",
       contentType: "audio/mpeg",
     });
@@ -203,14 +209,14 @@ describe("voice.tts", () => {
 
     const result = await caller.voice.tts({
       text: "你好，我是你的小熊老师",
+      voice: "nova",
       speed: 1.0,
     });
 
     expect(result).toHaveProperty("audioUrl");
     expect(result).toHaveProperty("contentType");
     expect(result.contentType).toBe("audio/mpeg");
-    expect(typeof result.audioUrl).toBe("string");
-    expect(result.audioUrl).toMatch(/^https?:\/\//);
+    expect(result.audioUrl).toContain("https://");
   });
 
   it("should reject unauthenticated TTS requests", async () => {
@@ -235,11 +241,11 @@ describe("voice.tts", () => {
     ).rejects.toThrow();
   });
 
-  it("should reject text exceeding 10000 characters", async () => {
+  it("should reject text exceeding 4096 characters", async () => {
     const ctx = createAuthContext();
     const caller = appRouter.createCaller(ctx);
 
-    const longText = "a".repeat(10001);
+    const longText = "a".repeat(4097);
 
     await expect(
       caller.voice.tts({
@@ -256,8 +262,7 @@ describe("voice.tts", () => {
       text: "测试语音",
     });
 
-    expect(typeof result.audioUrl).toBe("string");
-    expect(result.audioUrl).toMatch(/^https?:\/\//);
+    expect(result.audioUrl).toContain("https://");
     expect(result.contentType).toBe("audio/mpeg");
   });
 
@@ -278,11 +283,11 @@ describe("voice.tts", () => {
     ).rejects.toThrow();
   });
 
-  it("should accept different voiceId options", async () => {
+  it("should accept different voice options", async () => {
     const ctx = createAuthContext();
     const caller = appRouter.createCaller(ctx);
 
-    const voiceIds = ["Chinese (Mandarin)_Warm_Girl", "Chinese (Mandarin)_Gentle_Boy"];
+    const voiceIds = ["male-qn-qingse", "female-shaonv", "male-qn-jingying", "female-yujie"] as const;
     for (const voiceId of voiceIds) {
       const result = await caller.voice.tts({
         text: "测试",

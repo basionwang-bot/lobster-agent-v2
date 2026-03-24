@@ -1,0 +1,13 @@
+{
+  "query": "SELECT COUNT(*) as count FROM messages WHERE content LIKE '%<think>%';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XBg1BfGdTzNV6N.ded88a4a5b51 --database 4byKXnSfmNJ8D24Qt3bNEe --execute SELECT COUNT(*) as count FROM messages WHERE content LIKE '%<think>%';",
+  "rows": [
+    {
+      "count": "9"
+    }
+  ],
+  "messages": [],
+  "stdout": "count\n9\n",
+  "stderr": "",
+  "execution_time_ms": 1561
+}

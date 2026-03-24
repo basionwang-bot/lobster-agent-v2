@@ -1,0 +1,54 @@
+{
+  "query": "SELECT id, conversationId, role, LEFT(content, 100) as content_preview FROM messages WHERE content LIKE '%<think>%' LIMIT 5;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XBg1BfGdTzNV6N.ded88a4a5b51 --database 4byKXnSfmNJ8D24Qt3bNEe --execute SELECT id, conversationId, role, LEFT(content, 100) as content_preview FROM messages WHERE content LIKE '%<think>%' LIMIT 5;",
+  "rows": [
+    {
+      "id": "1410004",
+      "conversationId": "840002",
+      "role": "assistant",
+      "content_preview": "<think>"
+    },
+    {
+      "id": "1410006",
+      "conversationId": "840002",
+      "role": "assistant",
+      "content_preview": "<think>"
+    },
+    {
+      "id": "1410008",
+      "conversationId": "690004",
+      "role": "assistant",
+      "content_preview": "<think>"
+    },
+    {
+      "id": "1410010",
+      "conversationId": "690004",
+      "role": "assistant",
+      "content_preview": "<think>"
+    },
+    {
+      "id": "1410012",
+      "conversationId": "840002",
+      "role": "assistant",
+      "content_preview": "<think>用户发了一个\"？\"，可能是在疑惑我为什么这么问，或者觉得我的反应有点奇怪。"
+    }
+  ],
+  "messages": [
+    "用户在笑，表示他们觉得有趣。我应该简短地回应，保持轻松友好的氛围。",
+    "</think>",
+    "笑什么😂 我说的是大实话啊",
+    "用户在问我\"怎么啦\"，可能是觉得我语气有点奇怪或者想继续聊天。我应该保持轻松友好的对话风格。",
+    "</think>",
+    "没怎么，就是觉得你刚才那个反应挺有意思的😂",
+    "找我啥事儿？是来聊天的还",
+    "The user is saying \"在吗 milo\" which means \"Are you there, milo?\" in Chinese. They want to che",
+    "用户在问我为什么我在\"分析\"他们的对话。让我回想一下：",
+    "1. 用户之前说\"我第一次问你为啥没能回复\" - 我当时给了一些可能的理由",
+    "2. 用户问\"能听到我的声音吗\" - 我解释了我是",
+    "我应该简洁回应，不要过度解读。用户可能确实就是随便聊聊，或者在测试我。",
+    "我简单回复一下，问他到底想干嘛算了"
+  ],
+  "stdout": "id\tconversationId\trole\tcontent_preview\n1410004\t840002\tassistant\t<think>\n用户在笑，表示他们觉得有趣。我应该简短地回应，保持轻松友好的氛围。\n</think>\n\n笑什么😂 我说的是大实话啊\n1410006\t840002\tassistant\t<think>\n用户在问我\"怎么啦\"，可能是觉得我语气有点奇怪或者想继续聊天。我应该保持轻松友好的对话风格。\n</think>\n\n没怎么，就是觉得你刚才那个反应挺有意思的😂\n\n找我啥事儿？是来聊天的还\n1410008\t690004\tassistant\t<think>\nThe user is saying \"在吗 milo\" which means \"Are you there, milo?\" in Chinese. They want to che\n1410010\t690004\tassistant\t<think>\n用户在问我为什么我在\"分析\"他们的对话。让我回想一下：\n\n1. 用户之前说\"我第一次问你为啥没能回复\" - 我当时给了一些可能的理由\n2. 用户问\"能听到我的声音吗\" - 我解释了我是\n1410012\t840002\tassistant\t<think>用户发了一个\"？\"，可能是在疑惑我为什么这么问，或者觉得我的反应有点奇怪。\n\n我应该简洁回应，不要过度解读。用户可能确实就是随便聊聊，或者在测试我。\n\n我简单回复一下，问他到底想干嘛算了\n",
+  "stderr": "",
+  "execution_time_ms": 1645
+}

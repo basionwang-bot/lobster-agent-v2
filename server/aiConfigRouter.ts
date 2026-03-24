@@ -216,7 +216,6 @@ export const aiConfigRouter = router({
       return { success: true };
     }),
 
-  /** Get TTS enabled status (public - any authenticated user can check) */
   /** Test an API key connection by making a minimal API call */
   testConnection: adminProcedure
     .input(z.object({ id: z.number() }))
@@ -326,7 +325,7 @@ export const aiConfigRouter = router({
       await db.upsertSystemSetting(
         "tts_enabled",
         JSON.stringify(input.enabled),
-        "TTS \u8bed\u97f3\u5408\u6210\u5f00\u5173",
+        "TTS 语音合成开关",
         ctx.user.id
       );
       return { success: true, enabled: input.enabled };

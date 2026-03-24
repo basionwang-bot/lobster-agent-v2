@@ -194,6 +194,8 @@ export async function streamChat(
     const decoder = new TextDecoder();
     let fullContent = "";
     let buffer = "";
+    // Track <think> block state to filter reasoning tokens from LLM output
+    let insideThinkBlock = false;
 
     while (true) {
       const { done, value } = await reader.read();
@@ -214,13 +216,45 @@ export async function streamChat(
           const content = parsed.choices?.[0]?.delta?.content;
           if (content) {
             fullContent += content;
-            onChunk(content);
+
+            // Filter <think>...</think> blocks from streaming output
+            // These are LLM reasoning tokens that should not be shown to users
+            let filtered = content;
+            if (insideThinkBlock) {
+              const closeIdx = filtered.indexOf("</think>");
+              if (closeIdx !== -1) {
+                insideThinkBlock = false;
+                filtered = filtered.slice(closeIdx + 8);
+              } else {
+                filtered = ""; // Still inside think block, skip entirely
+              }
+            }
+            if (!insideThinkBlock) {
+              const openIdx = filtered.indexOf("<think>");
+              if (openIdx !== -1) {
+                const before = filtered.slice(0, openIdx);
+                const after = filtered.slice(openIdx + 7);
+                const closeIdx = after.indexOf("</think>");
+                if (closeIdx !== -1) {
+                  filtered = before + after.slice(closeIdx + 8);
+                } else {
+                  insideThinkBlock = true;
+                  filtered = before;
+                }
+              }
+            }
+            if (filtered) {
+              onChunk(filtered);
+            }
           }
         } catch {
           // Skip malformed JSON chunks
         }
       }
     }
+
+    // Strip any remaining <think> tags from the full content before saving
+    const cleanedContent = fullContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 
     // Estimate tokens from content length (rough: 1 token ≈ 1.5 chars for Chinese)
     const inputText = systemPrompt + messages.map(m => m.content).join("");
@@ -240,7 +274,7 @@ export async function streamChat(
       success: true,
     });
 
-    onDone(fullContent);
+    onDone(cleanedContent);
   } catch (error) {
     trackUsage({
       configId: null,
