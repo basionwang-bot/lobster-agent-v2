@@ -372,7 +372,7 @@ function FriendCard({ friend, isOnline, navigate }: { friend: any; isOnline: boo
     <motion.button
       whileHover={{ scale: 1.01 }}
       whileTap={{ scale: 0.99 }}
-      onClick={() => navigate(`/chat?dm=${friend.id}`)}
+      onClick={() => navigate(`/messages/${friend.id}`)}
       className="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[oklch(0.52_0.09_55/0.04)] hover:border-[oklch(0.52_0.09_55/0.12)] hover:shadow-sm transition-all text-left group"
     >
       <div className="relative shrink-0">

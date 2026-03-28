@@ -3,6 +3,7 @@
  * 社交系统：用户列表 + 双排行榜 + 名片 + 聊天 + 好友/粉丝
  */
 import { useState, useCallback } from "react";
+import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Trophy, Loader2, Heart, Users, MessageCircle,
@@ -33,6 +34,7 @@ const BEAR_TYPE_IMAGES: Record<string, string> = {
 const MEDAL_COLORS = ["#FFD700", "#C0C0C0", "#CD7F32"];
 
 export default function Square() {
+  const [, navigate] = useLocation();
   const { user: currentUser, isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("experience");
@@ -136,14 +138,7 @@ export default function Square() {
                 variant="outline"
                 size="sm"
                 className="relative rounded-xl h-9"
-                onClick={() => {
-                  const latest = conversationsQuery.data?.[0];
-                  if (latest) {
-                    openChat(latest.partnerId, latest.partnerName);
-                  } else {
-                    toast.info("暂无聊天记录");
-                  }
-                }}
+                onClick={() => navigate("/messages")}
               >
                 <MessageCircle className="w-4 h-4" />
                 {unreadCount > 0 && (
@@ -287,7 +282,7 @@ export default function Square() {
                   {friendsQuery.data?.map(friend => (
                     <button
                       key={friend.friendId}
-                      onClick={() => openChat(friend.friendId, friend.friendName || friend.friendUsername || "好友")}
+                      onClick={() => navigate(`/messages/${friend.friendId}`)}
                       className="flex flex-col items-center gap-1 shrink-0 p-2 rounded-xl hover:bg-accent/50 transition min-w-[64px]"
                     >
                       <div className="w-10 h-10 rounded-full bg-accent/50 flex items-center justify-center text-xl">
@@ -310,7 +305,7 @@ export default function Square() {
                   {conversationsQuery.data?.map(conv => (
                     <button
                       key={conv.partnerId}
-                      onClick={() => openChat(conv.partnerId, conv.partnerName)}
+                      onClick={() => navigate(`/messages/${conv.partnerId}`)}
                       className="flex items-center gap-3 p-2 rounded-xl hover:bg-accent/50 transition w-full text-left"
                     >
                       <div className="w-9 h-9 rounded-full bg-accent/50 flex items-center justify-center text-lg shrink-0">
@@ -573,7 +568,7 @@ export default function Square() {
         userId={selectedUserId}
         open={userCardOpen}
         onOpenChange={setUserCardOpen}
-        onStartChat={(userId, userName, emoji) => openChat(userId, userName, emoji)}
+        onStartChat={(userId, _userName, _emoji) => navigate(`/messages/${userId}`)}
       />
 
       {/* Chat Windows */}

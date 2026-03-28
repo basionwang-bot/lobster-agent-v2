@@ -22,6 +22,7 @@ import Friends from "./pages/Friends";
 import Blog from "./pages/Blog";
 import BearStatus from "./pages/BearStatus";
 import Profile from "./pages/Profile";
+import DirectMessage from "./pages/DirectMessage";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -46,6 +47,8 @@ function Router() {
       <Route path="/blog" component={Blog} />
       <Route path="/blog/new" component={Blog} />
       <Route path="/blog/:id" component={Blog} />
+      <Route path="/messages" component={DirectMessage} />
+      <Route path="/messages/:id" component={DirectMessage} />
       <Route path="/profile" component={Profile} />
       <Route path="/bear-status" component={BearStatus} />
       <Route path="/404" component={NotFound} />

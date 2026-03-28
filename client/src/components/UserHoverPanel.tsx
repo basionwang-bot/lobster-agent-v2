@@ -81,7 +81,7 @@ function FriendsPreview() {
         {friendList.slice(0, 8).map((friend: any) => (
           <button
             key={friend.id}
-            onClick={() => navigate(`/chat?dm=${friend.id}`)}
+            onClick={() => navigate(`/messages/${friend.id}`)}
             className="w-full flex items-center gap-2.5 p-2 rounded-lg hover:bg-[oklch(0.52_0.09_55/0.06)] transition-all group text-left"
           >
             <div className="relative shrink-0">
