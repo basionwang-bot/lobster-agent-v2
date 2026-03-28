@@ -18,6 +18,9 @@ import ClassroomList from "./pages/ClassroomList";
 import ClassroomView from "./pages/ClassroomView";
 import ExamAnalysis from "./pages/ExamAnalysis";
 import ExamShareReport from "./pages/ExamShareReport";
+import Friends from "./pages/Friends";
+import Blog from "./pages/Blog";
+import BearStatus from "./pages/BearStatus";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -38,6 +41,11 @@ function Router() {
       <Route path="/exam/share/:token" component={ExamShareReport} />
       <Route path="/exam/:id" component={ExamAnalysis} />
       <Route path="/parent/:token" component={ParentReport} />
+      <Route path="/friends" component={Friends} />
+      <Route path="/blog" component={Blog} />
+      <Route path="/blog/new" component={Blog} />
+      <Route path="/blog/:id" component={Blog} />
+      <Route path="/bear-status" component={BearStatus} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
