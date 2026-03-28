@@ -21,6 +21,7 @@ import ExamShareReport from "./pages/ExamShareReport";
 import Friends from "./pages/Friends";
 import Blog from "./pages/Blog";
 import BearStatus from "./pages/BearStatus";
+import Profile from "./pages/Profile";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/blog" component={Blog} />
       <Route path="/blog/new" component={Blog} />
       <Route path="/blog/:id" component={Blog} />
+      <Route path="/profile" component={Profile} />
       <Route path="/bear-status" component={BearStatus} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

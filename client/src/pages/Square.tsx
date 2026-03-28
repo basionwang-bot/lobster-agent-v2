@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Trophy, Loader2, Heart, Users, MessageCircle,
   Search, UserPlus, Check, X, Bell, Edit3, Flame,
+  BookOpen, PawPrint, UserCircle,
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -18,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import UserCard from "@/components/UserCard";
 import ProfileEditor from "@/components/ProfileEditor";
 import { ChatManager, type ChatTarget } from "@/components/ChatWindow";
+import { Link } from "wouter";
 import { toast } from "sonner";
 
 const TIER_INDEX: Record<string, number> = {
@@ -232,6 +234,49 @@ export default function Square() {
               />
             </div>
 
+            {/* Quick Feature Entries */}
+            <div className="grid grid-cols-3 gap-3">
+              <Link href="/friends">
+                <motion.div
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="bear-card p-3 text-center cursor-pointer hover:shadow-md transition"
+                >
+                  <div className="w-9 h-9 mx-auto rounded-xl flex items-center justify-center mb-1.5" style={{ background: "oklch(0.50 0.10 155 / 0.08)" }}>
+                    <Users className="w-4.5 h-4.5" style={{ color: "oklch(0.50 0.10 155)" }} />
+                  </div>
+                  <p className="text-xs font-bold" style={{ color: "oklch(0.30 0.06 55)" }}>好友列表</p>
+                  <p className="text-[9px] text-muted-foreground mt-0.5">在线状态 · 聊天</p>
+                </motion.div>
+              </Link>
+              <Link href="/blog">
+                <motion.div
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="bear-card p-3 text-center cursor-pointer hover:shadow-md transition"
+                >
+                  <div className="w-9 h-9 mx-auto rounded-xl flex items-center justify-center mb-1.5" style={{ background: "oklch(0.52 0.09 55 / 0.08)" }}>
+                    <BookOpen className="w-4.5 h-4.5" style={{ color: "oklch(0.52 0.09 55)" }} />
+                  </div>
+                  <p className="text-xs font-bold" style={{ color: "oklch(0.30 0.06 55)" }}>博客记录</p>
+                  <p className="text-[9px] text-muted-foreground mt-0.5">笔记 · 故事</p>
+                </motion.div>
+              </Link>
+              <Link href="/bear-status">
+                <motion.div
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="bear-card p-3 text-center cursor-pointer hover:shadow-md transition"
+                >
+                  <div className="w-9 h-9 mx-auto rounded-xl flex items-center justify-center mb-1.5" style={{ background: "oklch(0.65 0.20 15 / 0.08)" }}>
+                    <PawPrint className="w-4.5 h-4.5" style={{ color: "oklch(0.65 0.20 15)" }} />
+                  </div>
+                  <p className="text-xs font-bold" style={{ color: "oklch(0.30 0.06 55)" }}>小熊状态</p>
+                  <p className="text-[9px] text-muted-foreground mt-0.5">照顾 · 互动</p>
+                </motion.div>
+              </Link>
+            </div>
+
             {/* Friends & Recent Chats */}
             {(friendsQuery.data?.length || 0) > 0 && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bear-card p-4">
@@ -352,29 +397,31 @@ export default function Square() {
           <div className="lg:col-span-1 space-y-6">
             {/* My Card */}
             {myBearQuery.data && myProfileQuery.data && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bear-card p-4 cursor-pointer hover:shadow-md transition"
-                onClick={() => setProfileEditorOpen(true)}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-full bg-accent/50 flex items-center justify-center text-3xl">
-                    {myProfileQuery.data.emoji || "🐻"}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-black text-base truncate" style={{ color: "oklch(0.30 0.06 55)" }}>
-                      {currentUser?.name || currentUser?.username}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">{myBearQuery.data.bearName}</p>
-                    <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
-                      <span>{myProfileQuery.data.followerCount} 粉丝</span>
-                      <span>{myProfileQuery.data.followingCount} 关注</span>
-                      <span>{myProfileQuery.data.friendCount} 好友</span>
+              <Link href="/profile">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bear-card p-4 cursor-pointer hover:shadow-md transition"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-14 h-14 rounded-full bg-accent/50 flex items-center justify-center text-3xl">
+                      {myProfileQuery.data.emoji || "🐻"}
                     </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-black text-base truncate" style={{ color: "oklch(0.30 0.06 55)" }}>
+                        {currentUser?.name || currentUser?.username}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">{myBearQuery.data.bearName}</p>
+                      <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
+                        <span>{myProfileQuery.data.followerCount} 粉丝</span>
+                        <span>{myProfileQuery.data.followingCount} 关注</span>
+                        <span>{myProfileQuery.data.friendCount} 好友</span>
+                      </div>
+                    </div>
+                    <UserCircle className="w-5 h-5 text-muted-foreground" />
                   </div>
-                </div>
-              </motion.div>
+                </motion.div>
+              </Link>
             )}
 
             {/* Leaderboard Tabs */}
@@ -508,12 +555,13 @@ export default function Square() {
 
             {/* Tips */}
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bear-card p-4">
-              <h3 className="font-bold text-xs mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>社交指南</h3>
+              <h3 className="font-bold text-xs mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>广场指南</h3>
               <div className="space-y-1.5 text-[11px] text-muted-foreground">
-                <p>点击用户头像查看名片，可以加好友和发私信</p>
-                <p>关注别人可以提升他的人气排名</p>
-                <p>和好友一对一私信聊天</p>
-                <p>编辑资料选择你喜欢的 emoji 头像</p>
+                <p>👤 点击用户头像查看名片，加好友或发私信</p>
+                <p>👥 好友列表查看在线状态，一键开聊</p>
+                <p>📝 博客记录分享学习笔记和小熊故事</p>
+                <p>🐻 小熊状态照顾你的电子宠物小熊</p>
+                <p>❤️ 关注别人可以提升他的人气排名</p>
               </div>
             </motion.div>
           </div>
