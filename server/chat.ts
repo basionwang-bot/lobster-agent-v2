@@ -28,24 +28,49 @@ export function calculateLevel(experience: number): number {
   return Math.min(100, Math.floor(experience / 10) + 1);
 }
 
-/** Award experience after a conversation turn */
-export async function awardExperience(bearId: number, messageContent: string) {
+/** Award experience after a conversation turn (with daily cap) */
+export async function awardExperience(bearId: number, messageContent: string, userId?: number) {
   const bear = await db.getBearById(bearId);
   if (!bear) return null;
 
-  // Base XP per message + bonus for longer messages
-  const baseXp = 5;
-  const lengthBonus = Math.min(10, Math.floor(messageContent.length / 50));
-  const totalXp = baseXp + lengthBonus;
+  // Reduced XP: base 2 per message + small bonus for longer messages (max 3)
+  const baseXp = 2;
+  const lengthBonus = Math.min(3, Math.floor(messageContent.length / 100));
+  const requestedXp = baseXp + lengthBonus;
 
-  const newExperience = bear.experience + totalXp;
+  // Apply daily cap if userId is available
+  let actualXp = requestedXp;
+  let capped = false;
+  if (userId) {
+    const chatExpResult = await db.recordChatExp(userId, bearId, requestedXp);
+    actualXp = chatExpResult.actualXp;
+    capped = chatExpResult.capped;
+  }
+
+  if (actualXp <= 0) {
+    // Daily cap reached, still count the chat but no XP
+    await db.updateBear(bearId, {
+      totalChats: bear.totalChats + 1,
+      emotion: "studying",
+    });
+    return {
+      xpGained: 0,
+      newExperience: bear.experience,
+      newTier: bear.tier,
+      newLevel: bear.level,
+      tierChanged: false,
+      capped: true,
+    };
+  }
+
+  const newExperience = bear.experience + actualXp;
   const newTier = calculateTier(newExperience);
   const newLevel = calculateLevel(newExperience);
 
-  // Attribute boosts (random distribution)
-  const wisdomBoost = Math.floor(Math.random() * 3);
-  const techBoost = Math.floor(Math.random() * 3);
-  const socialBoost = Math.floor(Math.random() * 2);
+  // Attribute boosts (reduced: max 1 per attribute)
+  const wisdomBoost = Math.floor(Math.random() * 2);
+  const techBoost = Math.floor(Math.random() * 2);
+  const socialBoost = Math.floor(Math.random() * 1.5);
 
   await db.updateBear(bearId, {
     experience: newExperience,
@@ -59,11 +84,12 @@ export async function awardExperience(bearId: number, messageContent: string) {
   });
 
   return {
-    xpGained: totalXp,
+    xpGained: actualXp,
     newExperience,
     newTier,
     newLevel,
     tierChanged: newTier !== bear.tier,
+    capped,
   };
 }
 

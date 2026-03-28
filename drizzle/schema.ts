@@ -908,3 +908,60 @@ export const bearMoods = mysqlTable("bear_moods", {
 
 export type BearMood = typeof bearMoods.$inferSelect;
 export type InsertBearMood = typeof bearMoods.$inferInsert;
+
+/**
+ * Daily check-in records — tracks user sign-in streaks and rewards.
+ */
+export const dailyCheckins = mysqlTable("daily_checkins", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  /** The calendar date of check-in (YYYY-MM-DD stored as string for easy comparison) */
+  checkinDate: varchar("checkinDate", { length: 10 }).notNull(),
+  /** Experience points awarded for this check-in */
+  expAwarded: int("expAwarded").default(5).notNull(),
+  /** Consecutive days streak at the time of check-in */
+  streakCount: int("streakCount").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DailyCheckin = typeof dailyCheckins.$inferSelect;
+export type InsertDailyCheckin = typeof dailyCheckins.$inferInsert;
+
+/**
+ * Daily care action logs — tracks how many times a user performed care actions per day.
+ * Used to enforce daily limits on feed/play/sleep/clean.
+ */
+export const dailyCareActions = mysqlTable("daily_care_actions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  bearId: int("bearId").notNull(),
+  /** The calendar date (YYYY-MM-DD) */
+  actionDate: varchar("actionDate", { length: 10 }).notNull(),
+  /** Action type */
+  actionType: mysqlEnum("actionType", ["feed", "play", "sleep", "clean"]).notNull(),
+  /** Experience points awarded for this action */
+  expAwarded: int("expAwarded").default(3).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DailyCareAction = typeof dailyCareActions.$inferSelect;
+export type InsertDailyCareAction = typeof dailyCareActions.$inferInsert;
+
+/**
+ * Daily chat experience log — tracks chat XP earned per day to enforce daily cap.
+ */
+export const dailyChatExpLogs = mysqlTable("daily_chat_exp_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  bearId: int("bearId").notNull(),
+  /** The calendar date (YYYY-MM-DD) */
+  chatDate: varchar("chatDate", { length: 10 }).notNull(),
+  /** Total XP earned from chat today */
+  totalExpToday: int("totalExpToday").default(0).notNull(),
+  /** Number of messages sent today */
+  messageCount: int("messageCount").default(0).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DailyChatExpLog = typeof dailyChatExpLogs.$inferSelect;
+export type InsertDailyChatExpLog = typeof dailyChatExpLogs.$inferInsert;

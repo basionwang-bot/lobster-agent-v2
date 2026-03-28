@@ -109,8 +109,8 @@ chatRouter.post("/api/chat/stream", async (req: Request, res: Response) => {
         // Update conversation timing after assistant response
         await db.updateConversationTiming(conversationId);
 
-        // Award experience
-        const xpResult = await awardExperience(bear.id, message);
+        // Award experience (with daily cap tracking)
+        const xpResult = await awardExperience(bear.id, message, user.id);
 
         // Send completion event with XP info
         res.write(`data: ${JSON.stringify({

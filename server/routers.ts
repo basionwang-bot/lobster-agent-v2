@@ -20,6 +20,7 @@ import { socialRouter } from "./socialRouter";
 import { voiceRouter } from "./voiceRouter";
 import { blogRouter } from "./blogRouter";
 import { bearMoodRouter } from "./bearMoodRouter";
+import { dailyTasksRouter } from "./dailyTasksRouter";
 import { checkAdoptionEligibility, BEAR_TYPE_RARITY } from "@shared/bearUnlock";
 
 // ==================== AUTH ROUTER ====================
@@ -1631,6 +1632,7 @@ export const appRouter = router({
   voice: voiceRouter,
   blog: blogRouter,
   bearMood: bearMoodRouter,
+  dailyTasks: dailyTasksRouter,
 });
 
 export type AppRouter = typeof appRouter;

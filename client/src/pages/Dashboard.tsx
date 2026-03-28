@@ -4,7 +4,7 @@
  */
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Zap, Shield, MessageCircle, Award, Loader2, BookOpen, Sparkles, RefreshCw, ChevronRight, GraduationCap, BarChart3, Share2, Copy, Link2, Trash2, Eye, Clock, Timer } from "lucide-react";
+import { Brain, Zap, Shield, MessageCircle, Award, Loader2, BookOpen, Sparkles, RefreshCw, ChevronRight, GraduationCap, BarChart3, Share2, Copy, Link2, Trash2, Eye, Clock, Timer, CalendarCheck, Heart, Utensils, Bath, Moon, Gamepad2, CheckCircle2, Gift, Flame } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
@@ -91,6 +91,29 @@ export default function Dashboard() {
 
   const reportLimitQuery = trpc.learningTime.canGenerateReport.useQuery(undefined, {
     enabled: isAuthenticated,
+  });
+
+  // Daily tasks
+  const dailyTasksQuery = trpc.dailyTasks.status.useQuery(undefined, {
+    enabled: isAuthenticated,
+    retry: false,
+  });
+  const checkinMutation = trpc.dailyTasks.checkin.useMutation({
+    onSuccess: (data) => {
+      toast.success(`签到成功！获得 ${data.expAwarded} 经验值${data.tierChanged ? "，段位提升了！" : ""}`);
+      dailyTasksQuery.refetch();
+      bearQuery.refetch();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  const careActionMutation = trpc.dailyTasks.careAction.useMutation({
+    onSuccess: (data) => {
+      const actionNames: Record<string, string> = { feed: "喂食", play: "玩耍", sleep: "休息", clean: "清洁" };
+      toast.success(`照顾成功！获得 ${data.expAwarded} 经验值（今日剩余 ${data.remainingToday} 次）`);
+      dailyTasksQuery.refetch();
+      bearQuery.refetch();
+    },
+    onError: (err) => toast.error(err.message),
   });
 
   // Share link management
@@ -452,6 +475,140 @@ export default function Dashboard() {
                   })}
                 </div>
               </div>
+
+              {/* Daily Tasks Panel */}
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="bear-card p-6 mb-8">
+                <div className="flex items-center justify-between mb-5">
+                  <h3 className="font-bold text-lg flex items-center gap-2" style={{ color: "oklch(0.30 0.06 55)" }}>
+                    <CalendarCheck className="w-5 h-5" style={{ color: "oklch(0.55 0.15 30)" }} />
+                    每日任务
+                  </h3>
+                  {dailyTasksQuery.data && (
+                    <span className="text-xs text-muted-foreground">
+                      今日可获取经验值上限：{(dailyTasksQuery.data.checkin.done ? 0 : dailyTasksQuery.data.checkin.expReward) + dailyTasksQuery.data.care.maxTotal * dailyTasksQuery.data.care.expPerAction + dailyTasksQuery.data.chat.dailyCap} EXP
+                    </span>
+                  )}
+                </div>
+
+                {dailyTasksQuery.isLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : dailyTasksQuery.data ? (
+                  <div className="space-y-4">
+                    {/* Check-in Task */}
+                    <div className={`flex items-center gap-4 p-4 rounded-xl transition-all ${
+                      dailyTasksQuery.data.checkin.done
+                        ? "bg-[oklch(0.50_0.15_155/0.06)]"
+                        : "bg-[oklch(0.55_0.15_30/0.06)] hover:bg-[oklch(0.55_0.15_30/0.1)] cursor-pointer"
+                    }`} onClick={() => !dailyTasksQuery.data!.checkin.done && !checkinMutation.isPending && checkinMutation.mutate()}>
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                        dailyTasksQuery.data.checkin.done ? "" : "animate-pulse"
+                      }`} style={{ background: dailyTasksQuery.data.checkin.done ? "oklch(0.50 0.15 155 / 0.12)" : "oklch(0.55 0.15 30 / 0.15)" }}>
+                        {dailyTasksQuery.data.checkin.done ? (
+                          <CheckCircle2 className="w-6 h-6" style={{ color: "oklch(0.50 0.15 155)" }} />
+                        ) : (
+                          <Gift className="w-6 h-6" style={{ color: "oklch(0.55 0.15 30)" }} />
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-bold text-sm" style={{ color: "oklch(0.30 0.06 55)" }}>
+                            {dailyTasksQuery.data.checkin.done ? "✅ 已签到" : "🌟 点击签到"}
+                          </h4>
+                          {dailyTasksQuery.data.checkin.streak > 0 && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-0.5" style={{ background: "oklch(0.55 0.15 25 / 0.1)", color: "oklch(0.45 0.15 25)" }}>
+                              <Flame className="w-3 h-3" /> 连续 {dailyTasksQuery.data.checkin.streak} 天
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {dailyTasksQuery.data.checkin.done
+                            ? "明天继续签到可获得更多奖励"
+                            : `签到可获得 ${dailyTasksQuery.data.checkin.expReward} 经验值，连续签到奖励更多`}
+                        </p>
+                      </div>
+                      {!dailyTasksQuery.data.checkin.done && (
+                        <span className="text-sm font-bold px-4 py-2 rounded-full text-white shrink-0" style={{ background: "oklch(0.55 0.15 30)" }}>
+                          {checkinMutation.isPending ? "签到中..." : `+${dailyTasksQuery.data.checkin.expReward} EXP`}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Care Actions */}
+                    <div className="p-4 rounded-xl" style={{ background: "oklch(0.52 0.09 55 / 0.04)" }}>
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-bold text-sm flex items-center gap-1.5" style={{ color: "oklch(0.30 0.06 55)" }}>
+                          <Heart className="w-4 h-4" style={{ color: "oklch(0.65 0.20 15)" }} />
+                          照顾小熊
+                        </h4>
+                        <span className="text-[10px] text-muted-foreground">
+                          每类每日 3 次 · 每次 +3 EXP
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-3">
+                        {[
+                          { type: "feed" as const, icon: Utensils, label: "喂食", color: "oklch(0.55 0.15 30)" },
+                          { type: "play" as const, icon: Gamepad2, label: "玩耆", color: "oklch(0.50 0.15 155)" },
+                          { type: "sleep" as const, icon: Moon, label: "休息", color: "oklch(0.52 0.15 250)" },
+                          { type: "clean" as const, icon: Bath, label: "清洁", color: "oklch(0.55 0.12 200)" },
+                        ].map((action) => {
+                          const Icon = action.icon;
+                          const usedCount = dailyTasksQuery.data!.care.actions[action.type] || 0;
+                          const remaining = 3 - usedCount;
+                          const isMaxed = remaining <= 0;
+                          return (
+                            <button
+                              key={action.type}
+                              onClick={() => !isMaxed && !careActionMutation.isPending && careActionMutation.mutate({ actionType: action.type })}
+                              disabled={isMaxed || careActionMutation.isPending}
+                              className={`p-3 rounded-xl text-center transition-all ${
+                                isMaxed ? "opacity-40 cursor-not-allowed" : "hover:shadow-md hover:scale-[1.02] active:scale-95"
+                              }`}
+                              style={{ background: isMaxed ? "oklch(0.95 0.01 85)" : `${action.color}10` }}
+                            >
+                              <div className="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-1.5" style={{ background: `${action.color}18` }}>
+                                <Icon className="w-5 h-5" style={{ color: action.color }} />
+                              </div>
+                              <p className="text-xs font-bold" style={{ color: isMaxed ? "oklch(0.70 0.01 85)" : action.color }}>{action.label}</p>
+                              <p className="text-[10px] text-muted-foreground mt-0.5">
+                                {isMaxed ? "已完成" : `剩余 ${remaining} 次`}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Chat XP Progress */}
+                    <div className="p-4 rounded-xl" style={{ background: "oklch(0.50 0.15 250 / 0.04)" }}>
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-bold text-sm flex items-center gap-1.5" style={{ color: "oklch(0.30 0.06 55)" }}>
+                          <MessageCircle className="w-4 h-4" style={{ color: "oklch(0.50 0.15 250)" }} />
+                          对话经验值
+                        </h4>
+                        <span className="text-xs font-mono font-bold" style={{ color: dailyTasksQuery.data.chat.capped ? "oklch(0.70 0.01 85)" : "oklch(0.50 0.15 250)" }}>
+                          {dailyTasksQuery.data.chat.expToday}/{dailyTasksQuery.data.chat.dailyCap} EXP
+                        </span>
+                      </div>
+                      <div className="h-2.5 rounded-full overflow-hidden bg-[oklch(0.50_0.15_250/0.1)]">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${Math.min(100, (dailyTasksQuery.data.chat.expToday / dailyTasksQuery.data.chat.dailyCap) * 100)}%` }}
+                          transition={{ duration: 1 }}
+                          className="h-full rounded-full"
+                          style={{ background: dailyTasksQuery.data.chat.capped ? "oklch(0.70 0.01 85)" : "oklch(0.50 0.15 250)" }}
+                        />
+                      </div>
+                      <p className="text-[10px] text-muted-foreground mt-1.5">
+                        {dailyTasksQuery.data.chat.capped
+                          ? "今日对话经验值已达上限，明天再来吧"
+                          : "和小熊对话可获得经验值，每次 +2 EXP（每日上限 30）"}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+              </motion.div>
 
               {/* Attributes + Achievements */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">

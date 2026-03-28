@@ -1,6 +1,6 @@
 import { eq, desc, and, sql, not } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, roleQuotas, dailyUsageRecords, blogPosts, blogLikes, bearMoods, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage, type RoleQuota, type InsertRoleQuota, type DailyUsageRecord, type BlogPost, type InsertBlogPost, type BlogLike, type BearMood, type InsertBearMood } from "../drizzle/schema";
+import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, roleQuotas, dailyUsageRecords, blogPosts, blogLikes, bearMoods, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage, type RoleQuota, type InsertRoleQuota, type DailyUsageRecord, type BlogPost, type InsertBlogPost, type BlogLike, type BearMood, type InsertBearMood, dailyCheckins, dailyCareActions, dailyChatExpLogs, type DailyCheckin, type DailyCareAction, type DailyChatExpLog } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -2233,4 +2233,285 @@ export async function ensureDisplayId(userId: number) {
   const displayId = `BEAR${userId}`;
   await db.update(users).set({ displayId }).where(eq(users.id, userId));
   return displayId;
+}
+
+// ==================== DAILY CHECK-IN ====================
+
+/** Get today's date string in YYYY-MM-DD format (UTC+8) */
+export function getTodayDateStr(): string {
+  const now = new Date();
+  // Use UTC+8 for China timezone
+  const offset = 8 * 60 * 60 * 1000;
+  const local = new Date(now.getTime() + offset);
+  return local.toISOString().slice(0, 10);
+}
+
+/** Get yesterday's date string in YYYY-MM-DD format (UTC+8) */
+export function getYesterdayDateStr(): string {
+  const now = new Date();
+  const offset = 8 * 60 * 60 * 1000;
+  const local = new Date(now.getTime() + offset - 24 * 60 * 60 * 1000);
+  return local.toISOString().slice(0, 10);
+}
+
+/** Check if user has already checked in today */
+export async function hasCheckedInToday(userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+  const today = getTodayDateStr();
+  const rows = await db.select().from(dailyCheckins)
+    .where(and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.checkinDate, today)))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Get user's latest check-in to calculate streak */
+export async function getLatestCheckin(userId: number): Promise<DailyCheckin | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(dailyCheckins)
+    .where(eq(dailyCheckins.userId, userId))
+    .orderBy(desc(dailyCheckins.checkinDate))
+    .limit(1);
+  return rows[0] || null;
+}
+
+/** Perform daily check-in and return result */
+export async function performCheckin(userId: number): Promise<{ expAwarded: number; streakCount: number; alreadyCheckedIn: boolean }> {
+  const db = await getDb();
+  if (!db) return { expAwarded: 0, streakCount: 0, alreadyCheckedIn: false };
+
+  const today = getTodayDateStr();
+  const yesterday = getYesterdayDateStr();
+
+  // Check if already checked in today
+  const existing = await db.select().from(dailyCheckins)
+    .where(and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.checkinDate, today)))
+    .limit(1);
+  if (existing.length > 0) {
+    return { expAwarded: 0, streakCount: existing[0].streakCount, alreadyCheckedIn: true };
+  }
+
+  // Calculate streak
+  const lastCheckin = await db.select().from(dailyCheckins)
+    .where(eq(dailyCheckins.userId, userId))
+    .orderBy(desc(dailyCheckins.checkinDate))
+    .limit(1);
+
+  let streakCount = 1;
+  if (lastCheckin.length > 0 && lastCheckin[0].checkinDate === yesterday) {
+    streakCount = lastCheckin[0].streakCount + 1;
+  }
+
+  // Calculate XP: base 5 + streak bonus (max 15 for 7+ day streak)
+  const streakBonus = Math.min(10, Math.floor((streakCount - 1) * 1.5));
+  const expAwarded = 5 + streakBonus;
+
+  await db.insert(dailyCheckins).values({
+    userId,
+    checkinDate: today,
+    expAwarded,
+    streakCount,
+  });
+
+  return { expAwarded, streakCount, alreadyCheckedIn: false };
+}
+
+/** Get check-in history for a user (last N days) */
+export async function getCheckinHistory(userId: number, limit: number = 30): Promise<DailyCheckin[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(dailyCheckins)
+    .where(eq(dailyCheckins.userId, userId))
+    .orderBy(desc(dailyCheckins.checkinDate))
+    .limit(limit);
+}
+
+// ==================== DAILY CARE ACTIONS ====================
+
+/** Max care actions per type per day */
+export const CARE_ACTION_DAILY_LIMIT = 3;
+/** XP per care action */
+export const CARE_ACTION_XP = 3;
+
+/** Count today's care actions of a specific type for a user */
+export async function countTodayCareActions(userId: number, actionType: "feed" | "play" | "sleep" | "clean"): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const today = getTodayDateStr();
+  const rows = await db.select({ count: sql<number>`COUNT(*)` }).from(dailyCareActions)
+    .where(and(
+      eq(dailyCareActions.userId, userId),
+      eq(dailyCareActions.actionType, actionType),
+      eq(dailyCareActions.actionDate, today),
+    ));
+  return rows[0]?.count || 0;
+}
+
+/** Count ALL today's care actions for a user (across all types) */
+export async function countAllTodayCareActions(userId: number): Promise<Record<string, number>> {
+  const db = await getDb();
+  if (!db) return {};
+  const today = getTodayDateStr();
+  const rows = await db.select({
+    actionType: dailyCareActions.actionType,
+    count: sql<number>`COUNT(*)`,
+  }).from(dailyCareActions)
+    .where(and(
+      eq(dailyCareActions.userId, userId),
+      eq(dailyCareActions.actionDate, today),
+    ))
+    .groupBy(dailyCareActions.actionType);
+  
+  const result: Record<string, number> = { feed: 0, play: 0, sleep: 0, clean: 0 };
+  for (const row of rows) {
+    result[row.actionType] = Number(row.count);
+  }
+  return result;
+}
+
+/** Record a care action and return XP awarded (0 if limit reached) */
+export async function recordCareAction(userId: number, bearId: number, actionType: "feed" | "play" | "sleep" | "clean"): Promise<{ expAwarded: number; remainingToday: number }> {
+  const db = await getDb();
+  if (!db) return { expAwarded: 0, remainingToday: 0 };
+
+  const today = getTodayDateStr();
+  const count = await countTodayCareActions(userId, actionType);
+
+  if (count >= CARE_ACTION_DAILY_LIMIT) {
+    return { expAwarded: 0, remainingToday: 0 };
+  }
+
+  await db.insert(dailyCareActions).values({
+    userId,
+    bearId,
+    actionDate: today,
+    actionType,
+    expAwarded: CARE_ACTION_XP,
+  });
+
+  return { expAwarded: CARE_ACTION_XP, remainingToday: CARE_ACTION_DAILY_LIMIT - count - 1 };
+}
+
+// ==================== DAILY CHAT EXP TRACKING ====================
+
+/** Max chat XP per day */
+export const DAILY_CHAT_XP_CAP = 30;
+
+/** Get or create today's chat exp log */
+export async function getOrCreateChatExpLog(userId: number, bearId: number): Promise<DailyChatExpLog> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const today = getTodayDateStr();
+  const existing = await db.select().from(dailyChatExpLogs)
+    .where(and(
+      eq(dailyChatExpLogs.userId, userId),
+      eq(dailyChatExpLogs.bearId, bearId),
+      eq(dailyChatExpLogs.chatDate, today),
+    ))
+    .limit(1);
+
+  if (existing.length > 0) return existing[0];
+
+  await db.insert(dailyChatExpLogs).values({
+    userId,
+    bearId,
+    chatDate: today,
+    totalExpToday: 0,
+    messageCount: 0,
+  });
+
+  const newRows = await db.select().from(dailyChatExpLogs)
+    .where(and(
+      eq(dailyChatExpLogs.userId, userId),
+      eq(dailyChatExpLogs.bearId, bearId),
+      eq(dailyChatExpLogs.chatDate, today),
+    ))
+    .limit(1);
+  return newRows[0];
+}
+
+/** Record chat XP and return actual XP awarded (respecting daily cap) */
+export async function recordChatExp(userId: number, bearId: number, requestedXp: number): Promise<{ actualXp: number; totalToday: number; capped: boolean }> {
+  const db = await getDb();
+  if (!db) return { actualXp: 0, totalToday: 0, capped: true };
+
+  const log = await getOrCreateChatExpLog(userId, bearId);
+  
+  if (log.totalExpToday >= DAILY_CHAT_XP_CAP) {
+    return { actualXp: 0, totalToday: log.totalExpToday, capped: true };
+  }
+
+  const actualXp = Math.min(requestedXp, DAILY_CHAT_XP_CAP - log.totalExpToday);
+  const today = getTodayDateStr();
+
+  await db.update(dailyChatExpLogs).set({
+    totalExpToday: log.totalExpToday + actualXp,
+    messageCount: log.messageCount + 1,
+  }).where(and(
+    eq(dailyChatExpLogs.userId, userId),
+    eq(dailyChatExpLogs.bearId, bearId),
+    eq(dailyChatExpLogs.chatDate, today),
+  ));
+
+  return { actualXp, totalToday: log.totalExpToday + actualXp, capped: (log.totalExpToday + actualXp) >= DAILY_CHAT_XP_CAP };
+}
+
+// ==================== DAILY TASKS SUMMARY ====================
+
+/** Get daily tasks status for a user */
+export async function getDailyTasksStatus(userId: number) {
+  const today = getTodayDateStr();
+  
+  // Check-in status
+  const checkedIn = await hasCheckedInToday(userId);
+  const latestCheckin = await getLatestCheckin(userId);
+  const yesterday = getYesterdayDateStr();
+  let currentStreak = 0;
+  if (checkedIn && latestCheckin) {
+    currentStreak = latestCheckin.streakCount;
+  } else if (!checkedIn && latestCheckin && latestCheckin.checkinDate === yesterday) {
+    currentStreak = latestCheckin.streakCount; // Streak not broken yet
+  }
+
+  // Care actions status
+  const careActions = await countAllTodayCareActions(userId);
+  const totalCareActions = Object.values(careActions).reduce((a, b) => a + b, 0);
+  const maxCareActions = CARE_ACTION_DAILY_LIMIT * 4; // 4 action types
+
+  // Chat exp status
+  const bear = await getBearByUserId(userId);
+  let chatExpToday = 0;
+  if (bear) {
+    const db = await getDb();
+    if (db) {
+      const logs = await db.select().from(dailyChatExpLogs)
+        .where(and(
+          eq(dailyChatExpLogs.userId, userId),
+          eq(dailyChatExpLogs.chatDate, today),
+        ))
+        .limit(1);
+      chatExpToday = logs[0]?.totalExpToday || 0;
+    }
+  }
+
+  return {
+    checkin: {
+      done: checkedIn,
+      streak: currentStreak,
+      expReward: checkedIn ? 0 : 5 + Math.min(10, Math.floor(currentStreak * 1.5)),
+    },
+    care: {
+      actions: careActions,
+      totalDone: totalCareActions,
+      maxTotal: maxCareActions,
+      expPerAction: CARE_ACTION_XP,
+    },
+    chat: {
+      expToday: chatExpToday,
+      dailyCap: DAILY_CHAT_XP_CAP,
+      capped: chatExpToday >= DAILY_CHAT_XP_CAP,
+    },
+  };
 }

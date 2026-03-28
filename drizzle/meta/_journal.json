@@ -120,6 +120,13 @@
       "when": 1774689275337,
       "tag": "0016_parallel_maggott",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "5",
+      "when": 1774694208744,
+      "tag": "0017_misty_gauntlet",
+      "breakpoints": true
     }
   ]
 }
