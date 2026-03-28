@@ -276,6 +276,7 @@ class SDKServer {
         const userInfo = await this.getUserInfoWithJwt(sessionCookie ?? "");
         await db.upsertUser({
           openId: userInfo.openId,
+          displayId: `BEAR${Date.now().toString(36).toUpperCase()}`,
           name: userInfo.name || null,
           email: userInfo.email ?? null,
           loginMethod: userInfo.loginMethod ?? userInfo.platform ?? null,
@@ -294,6 +295,7 @@ class SDKServer {
 
     await db.upsertUser({
       openId: user.openId,
+      displayId: user.displayId || `BEAR${user.id}`,
       lastSignedIn: signedInAt,
     });
 

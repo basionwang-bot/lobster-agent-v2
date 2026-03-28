@@ -1,0 +1,22 @@
+{
+  "query": "\nSELECT id, displayId FROM users WHERE displayId = 'BEAR120012';\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XBg1BfGdTzNV6N.ded88a4a5b51 --database 4byKXnSfmNJ8D24Qt3bNEe --execute \nSELECT id, displayId FROM users WHERE displayId = 'BEAR120012';\n",
+  "rows": [
+    {
+      "id": "1200120",
+      "displayId": "BEAR120012"
+    },
+    {
+      "id": "1200124",
+      "displayId": "BEAR120012"
+    },
+    {
+      "id": "1200127",
+      "displayId": "BEAR120012"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tdisplayId\n1200120\tBEAR120012\n1200124\tBEAR120012\n1200127\tBEAR120012\n",
+  "stderr": "",
+  "execution_time_ms": 1672
+}

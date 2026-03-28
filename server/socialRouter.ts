@@ -143,6 +143,53 @@ export const socialRouter = router({
     return db.getFriendsList(ctx.user.id);
   }),
 
+  /** Get friends with online status (for the hover menu) */
+  getFriendsWithStatus: protectedProcedure.query(async ({ ctx }) => {
+    return db.getFriendsWithOnlineStatus(ctx.user.id);
+  }),
+
+  /** Search user by displayId to add as friend */
+  searchByDisplayId: protectedProcedure
+    .input(z.object({ displayId: z.string().min(1) }))
+    .query(async ({ ctx, input }) => {
+      const user = await db.getUserByDisplayId(input.displayId.toUpperCase());
+      if (!user || user.id === ctx.user.id) return null;
+      const bear = await db.getBearByUserId(user.id);
+      const profile = await db.getOrCreateProfile(user.id);
+      const friendshipStatus = await db.getFriendshipStatus(ctx.user.id, user.id);
+      return {
+        id: user.id,
+        name: user.name,
+        displayId: user.displayId,
+        bear: bear ? { bearName: bear.bearName, bearType: bear.bearType, tier: bear.tier } : null,
+        profile: profile ? { emoji: profile.emoji, bio: profile.bio } : null,
+        friendshipStatus,
+      };
+    }),
+
+  /** Send friend request by displayId */
+  sendFriendRequestByDisplayId: protectedProcedure
+    .input(z.object({ displayId: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const user = await db.getUserByDisplayId(input.displayId.toUpperCase());
+      if (!user) throw new Error("未找到该用户");
+      if (user.id === ctx.user.id) throw new Error("不能添加自己为好友");
+      const result = await db.sendFriendRequest(ctx.user.id, user.id);
+      return result;
+    }),
+
+  /** Heartbeat: update user's lastActiveAt */
+  heartbeat: protectedProcedure.mutation(async ({ ctx }) => {
+    await db.updateUserActivity(ctx.user.id);
+    return { ok: true };
+  }),
+
+  /** Get current user's displayId */
+  getMyDisplayId: protectedProcedure.query(async ({ ctx }) => {
+    const displayId = await db.ensureDisplayId(ctx.user.id);
+    return { displayId };
+  }),
+
   /** Get pending friend requests for current user */
   getPendingRequests: protectedProcedure.query(async ({ ctx }) => {
     return db.getPendingFriendRequests(ctx.user.id);

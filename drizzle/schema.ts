@@ -14,6 +14,8 @@ export const users = mysqlTable("users", {
   role: mysqlEnum("role", ["user", "admin", "junior", "intermediate", "senior"]).default("junior").notNull(),
   /** Local auth: username for registration/login */
   username: varchar("username", { length: 64 }).unique(),
+  /** Unique display ID for friend-adding (e.g. BEAR60055) */
+  displayId: varchar("displayId", { length: 16 }).notNull().unique(),
   /** Local auth: hashed password (bcrypt) */
   passwordHash: varchar("passwordHash", { length: 256 }),
   /** Class association */
@@ -21,6 +23,8 @@ export const users = mysqlTable("users", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  /** Last active timestamp for online status tracking */
+  lastActiveAt: timestamp("lastActiveAt").defaultNow(),
   /** Admin can disable a student's AI chat access */
   isChatDisabled: boolean("isChatDisabled").default(false).notNull(),
 });
@@ -828,3 +832,79 @@ export const dailyUsageRecords = mysqlTable("daily_usage_records", {
 
 export type DailyUsageRecord = typeof dailyUsageRecords.$inferSelect;
 export type InsertDailyUsageRecord = typeof dailyUsageRecords.$inferInsert;
+
+// ==================== BLOG POSTS ====================
+
+/**
+ * Blog posts table — user-created content (notes, daily records, bear stories).
+ */
+export const blogPosts = mysqlTable("blog_posts", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Author user ID */
+  userId: int("userId").notNull(),
+  /** Post title */
+  title: varchar("title", { length: 256 }).notNull(),
+  /** Post content (Markdown) */
+  content: text("content").notNull(),
+  /** Short summary / excerpt */
+  summary: varchar("summary", { length: 512 }),
+  /** Cover image URL */
+  coverUrl: varchar("coverUrl", { length: 1024 }),
+  /** Content category */
+  category: mysqlEnum("category", ["note", "daily", "bear_story", "study_tips"]).default("note").notNull(),
+  /** Comma-separated tags */
+  tags: varchar("tags", { length: 512 }),
+  /** Draft or published */
+  status: mysqlEnum("status", ["draft", "published"]).default("draft").notNull(),
+  /** View count */
+  viewCount: int("viewCount").default(0).notNull(),
+  /** Like count (cached) */
+  likeCount: int("likeCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type BlogPost = typeof blogPosts.$inferSelect;
+export type InsertBlogPost = typeof blogPosts.$inferInsert;
+
+/**
+ * Blog likes table — tracks which users liked which posts.
+ */
+export const blogLikes = mysqlTable("blog_likes", {
+  id: int("id").autoincrement().primaryKey(),
+  postId: int("postId").notNull(),
+  userId: int("userId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type BlogLike = typeof blogLikes.$inferSelect;
+
+// ==================== BEAR MOODS (PET STATUS) ====================
+
+/**
+ * Bear moods table — electronic pet status for each bear.
+ * Tracks hunger, energy, happiness, cleanliness and mood.
+ */
+export const bearMoods = mysqlTable("bear_moods", {
+  id: int("id").autoincrement().primaryKey(),
+  bearId: int("bearId").notNull(),
+  userId: int("userId").notNull(),
+  /** Current mood state */
+  mood: mysqlEnum("mood", ["happy", "studying", "sleeping", "hungry", "playing", "thinking", "excited", "tired"]).default("happy").notNull(),
+  /** Hunger level 0-100 (100 = full) */
+  hunger: int("hunger").default(80).notNull(),
+  /** Energy level 0-100 (100 = full energy) */
+  energy: int("energy").default(80).notNull(),
+  /** Happiness level 0-100 */
+  happiness: int("happiness").default(80).notNull(),
+  /** Cleanliness level 0-100 */
+  cleanliness: int("cleanliness").default(80).notNull(),
+  lastFedAt: timestamp("lastFedAt").defaultNow().notNull(),
+  lastPlayedAt: timestamp("lastPlayedAt").defaultNow().notNull(),
+  lastSleptAt: timestamp("lastSleptAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type BearMood = typeof bearMoods.$inferSelect;
+export type InsertBearMood = typeof bearMoods.$inferInsert;

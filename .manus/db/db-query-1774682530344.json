@@ -1,0 +1,14 @@
+{
+  "query": "SELECT displayId, COUNT(*) as cnt FROM users GROUP BY displayId HAVING cnt > 1 LIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XBg1BfGdTzNV6N.ded88a4a5b51 --database 4byKXnSfmNJ8D24Qt3bNEe --execute SELECT displayId, COUNT(*) as cnt FROM users GROUP BY displayId HAVING cnt > 1 LIMIT 10;",
+  "rows": [
+    {
+      "displayId": "BEAR120012",
+      "cnt": "3"
+    }
+  ],
+  "messages": [],
+  "stdout": "displayId\tcnt\nBEAR120012\t3\n",
+  "stderr": "",
+  "execution_time_ms": 1644
+}

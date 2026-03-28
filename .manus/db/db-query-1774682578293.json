@@ -1,0 +1,9 @@
+{
+  "query": "\nCREATE TABLE bear_moods (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  bearId INT NOT NULL,\n  userId INT NOT NULL,\n  mood ENUM('happy', 'studying', 'sleeping', 'hungry', 'playing', 'thinking', 'excited', 'tired') DEFAULT 'happy' NOT NULL,\n  hunger INT DEFAULT 80 NOT NULL,\n  energy INT DEFAULT 80 NOT NULL,\n  happiness INT DEFAULT 80 NOT NULL,\n  cleanliness INT DEFAULT 80 NOT NULL,\n  lastFedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  lastPlayedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  lastSleptAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,\n  UNIQUE INDEX idx_bear_moods_bearId (bearId),\n  INDEX idx_bear_moods_userId (userId)\n);\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XBg1BfGdTzNV6N.ded88a4a5b51 --database 4byKXnSfmNJ8D24Qt3bNEe --execute \nCREATE TABLE bear_moods (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  bearId INT NOT NULL,\n  userId INT NOT NULL,\n  mood ENUM('happy', 'studying', 'sleeping', 'hungry', 'playing', 'thinking', 'excited', 'tired') DEFAULT 'happy' NOT NULL,\n  hunger INT DEFAULT 80 NOT NULL,\n  energy INT DEFAULT 80 NOT NULL,\n  happiness INT DEFAULT 80 NOT NULL,\n  cleanliness INT DEFAULT 80 NOT NULL,\n  lastFedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  lastPlayedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  lastSleptAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,\n  UNIQUE INDEX idx_bear_moods_bearId (bearId),\n  INDEX idx_bear_moods_userId (userId)\n);\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1694
+}

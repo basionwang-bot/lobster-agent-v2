@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE users ADD COLUMN lastActiveAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP AFTER lastSignedIn;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XBg1BfGdTzNV6N.ded88a4a5b51 --database 4byKXnSfmNJ8D24Qt3bNEe --execute ALTER TABLE users ADD COLUMN lastActiveAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP AFTER lastSignedIn;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1718
+}

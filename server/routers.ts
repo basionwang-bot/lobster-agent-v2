@@ -18,6 +18,8 @@ import { usageRouter } from "./usageRouter";
 import { classroomRouter } from "./classroomRouter";
 import { socialRouter } from "./socialRouter";
 import { voiceRouter } from "./voiceRouter";
+import { blogRouter } from "./blogRouter";
+import { bearMoodRouter } from "./bearMoodRouter";
 
 // ==================== AUTH ROUTER ====================
 
@@ -58,6 +60,7 @@ const authRouter = router({
       // Insert user
       await db.upsertUser({
         openId,
+        displayId: `BEAR${Date.now().toString(36).toUpperCase()}`,
         username: input.username,
         passwordHash,
         name: input.username,
@@ -109,7 +112,7 @@ const authRouter = router({
       });
 
       // Update last signed in
-      await db.upsertUser({ openId: user.openId, lastSignedIn: new Date() });
+      await db.upsertUser({ openId: user.openId, displayId: user.displayId || `BEAR${user.id}`, lastSignedIn: new Date() });
 
       return { success: true, user: { id: user.id, username: user.username, name: user.name, role: user.role } };
     }),
@@ -1578,6 +1581,8 @@ export const appRouter = router({
   classroom: classroomRouter,
   social: socialRouter,
   voice: voiceRouter,
+  blog: blogRouter,
+  bearMood: bearMoodRouter,
 });
 
 export type AppRouter = typeof appRouter;

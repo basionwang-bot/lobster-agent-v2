@@ -1,6 +1,6 @@
 import { eq, desc, and, sql, not } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, roleQuotas, dailyUsageRecords, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage, type RoleQuota, type InsertRoleQuota, type DailyUsageRecord } from "../drizzle/schema";
+import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, roleQuotas, dailyUsageRecords, blogPosts, blogLikes, bearMoods, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage, type RoleQuota, type InsertRoleQuota, type DailyUsageRecord, type BlogPost, type InsertBlogPost, type BlogLike, type BearMood, type InsertBearMood } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -34,6 +34,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   try {
     const values: InsertUser = {
       openId: user.openId,
+      displayId: user.displayId || `BEAR${Date.now().toString(36).toUpperCase()}`,
     };
     const updateSet: Record<string, unknown> = {};
 
@@ -77,6 +78,11 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 
     if (!values.lastSignedIn) {
       values.lastSignedIn = new Date();
+    }
+
+    // Auto-generate displayId for new users (will be updated with actual ID after insert)
+    if (!values.displayId) {
+      values.displayId = `BEAR${Date.now().toString(36).toUpperCase()}`;
     }
 
     if (Object.keys(updateSet).length === 0) {
@@ -1894,4 +1900,337 @@ export async function getUserDailyUsageSummary(userId: number): Promise<Record<s
     summary[row.featureType] = row.usageCount;
   }
   return summary;
+}
+
+
+// ==================== USER DISPLAY ID & ONLINE STATUS ====================
+
+/** Find a user by their displayId (e.g. BEAR60055) */
+export async function getUserByDisplayId(displayId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(users).where(eq(users.displayId, displayId)).limit(1);
+  return rows[0] || null;
+}
+
+/** Update user's lastActiveAt timestamp (call on each API request) */
+export async function updateUserActivity(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.id, userId));
+}
+
+/** Get friends list with online status (active within last 5 minutes = online) */
+export async function getFriendsWithOnlineStatus(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  // Get accepted friendships
+  const friendRows = await db.select().from(friendships)
+    .where(and(
+      sql`(${friendships.userId} = ${userId} OR ${friendships.friendId} = ${userId})`,
+      eq(friendships.status, "accepted")
+    ));
+  
+  const friendIds = friendRows.map(f => f.userId === userId ? f.friendId : f.userId);
+  if (friendIds.length === 0) return [];
+
+  // Get friend user info with bears
+  const friendUsers = [];
+  for (const fId of friendIds) {
+    const [user] = await db.select({
+      id: users.id,
+      name: users.name,
+      displayId: users.displayId,
+      lastActiveAt: users.lastActiveAt,
+    }).from(users).where(eq(users.id, fId)).limit(1);
+    
+    if (!user) continue;
+
+    const [bear] = await db.select({
+      bearName: bears.bearName,
+      bearType: bears.bearType,
+      tier: bears.tier,
+      level: bears.level,
+    }).from(bears).where(eq(bears.userId, fId)).limit(1);
+
+    const [profile] = await db.select({
+      emoji: userProfiles.emoji,
+      bio: userProfiles.bio,
+    }).from(userProfiles).where(eq(userProfiles.userId, fId)).limit(1);
+
+    // Online if active within last 5 minutes
+    const isOnline = user.lastActiveAt
+      ? (Date.now() - new Date(user.lastActiveAt).getTime()) < 5 * 60 * 1000
+      : false;
+
+    friendUsers.push({
+      ...user,
+      isOnline,
+      bear: bear || null,
+      profile: profile || null,
+    });
+  }
+
+  // Sort: online first, then by name
+  friendUsers.sort((a, b) => {
+    if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+    return (a.name || "").localeCompare(b.name || "");
+  });
+
+  return friendUsers;
+}
+
+// ==================== BLOG POSTS ====================
+
+/** Create a new blog post */
+export async function createBlogPost(data: {
+  userId: number;
+  title: string;
+  content: string;
+  summary?: string;
+  coverUrl?: string;
+  category?: "note" | "daily" | "bear_story" | "study_tips";
+  tags?: string;
+  status?: "draft" | "published";
+}) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.insert(blogPosts).values(data);
+  return result[0].insertId;
+}
+
+/** Update a blog post */
+export async function updateBlogPost(postId: number, userId: number, data: {
+  title?: string;
+  content?: string;
+  summary?: string;
+  coverUrl?: string;
+  category?: "note" | "daily" | "bear_story" | "study_tips";
+  tags?: string;
+  status?: "draft" | "published";
+}) {
+  const db = await getDb();
+  if (!db) return false;
+  const result = await db.update(blogPosts)
+    .set(data)
+    .where(and(eq(blogPosts.id, postId), eq(blogPosts.userId, userId)));
+  return (result[0] as any).affectedRows > 0;
+}
+
+/** Delete a blog post */
+export async function deleteBlogPost(postId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  // Delete likes first
+  await db.delete(blogLikes).where(eq(blogLikes.postId, postId));
+  const result = await db.delete(blogPosts)
+    .where(and(eq(blogPosts.id, postId), eq(blogPosts.userId, userId)));
+  return (result[0] as any).affectedRows > 0;
+}
+
+/** Get a single blog post by ID */
+export async function getBlogPostById(postId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(blogPosts).where(eq(blogPosts.id, postId)).limit(1);
+  return rows[0] || null;
+}
+
+/** Get published blog posts (feed) with pagination */
+export async function getPublishedBlogPosts(limit: number = 20, offset: number = 0, category?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = [eq(blogPosts.status, "published")];
+  if (category && category !== "all") {
+    conditions.push(eq(blogPosts.category, category as any));
+  }
+  return db.select().from(blogPosts)
+    .where(and(...conditions))
+    .orderBy(desc(blogPosts.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+/** Get a user's own blog posts (including drafts) */
+export async function getUserBlogPosts(userId: number, limit: number = 50, offset: number = 0) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(blogPosts)
+    .where(eq(blogPosts.userId, userId))
+    .orderBy(desc(blogPosts.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+/** Toggle like on a blog post */
+export async function toggleBlogLike(postId: number, userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+  // Check if already liked
+  const existing = await db.select().from(blogLikes)
+    .where(and(eq(blogLikes.postId, postId), eq(blogLikes.userId, userId)))
+    .limit(1);
+  
+  if (existing.length > 0) {
+    // Unlike
+    await db.delete(blogLikes).where(and(eq(blogLikes.postId, postId), eq(blogLikes.userId, userId)));
+    await db.update(blogPosts).set({ likeCount: sql`GREATEST(${blogPosts.likeCount} - 1, 0)` }).where(eq(blogPosts.id, postId));
+    return false; // now unliked
+  } else {
+    // Like
+    await db.insert(blogLikes).values({ postId, userId });
+    await db.update(blogPosts).set({ likeCount: sql`${blogPosts.likeCount} + 1` }).where(eq(blogPosts.id, postId));
+    return true; // now liked
+  }
+}
+
+/** Check if user has liked a post */
+export async function hasUserLikedPost(postId: number, userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+  const rows = await db.select().from(blogLikes)
+    .where(and(eq(blogLikes.postId, postId), eq(blogLikes.userId, userId)))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Increment view count for a blog post */
+export async function incrementBlogViewCount(postId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(blogPosts).set({ viewCount: sql`${blogPosts.viewCount} + 1` }).where(eq(blogPosts.id, postId));
+}
+
+// ==================== BEAR MOODS (PET STATUS) ====================
+
+/** Get or create bear mood status */
+export async function getOrCreateBearMood(bearId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(bearMoods).where(eq(bearMoods.bearId, bearId)).limit(1);
+  if (rows.length > 0) return rows[0];
+  
+  // Create default mood
+  await db.insert(bearMoods).values({ bearId, userId });
+  const newRows = await db.select().from(bearMoods).where(eq(bearMoods.bearId, bearId)).limit(1);
+  return newRows[0] || null;
+}
+
+/** Update bear mood stats */
+export async function updateBearMood(bearId: number, data: Partial<{
+  mood: "happy" | "studying" | "sleeping" | "hungry" | "playing" | "thinking" | "excited" | "tired";
+  hunger: number;
+  energy: number;
+  happiness: number;
+  cleanliness: number;
+  lastFedAt: Date;
+  lastPlayedAt: Date;
+  lastSleptAt: Date;
+}>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(bearMoods).set(data).where(eq(bearMoods.bearId, bearId));
+}
+
+/** Feed the bear: increase hunger, happiness */
+export async function feedBear(bearId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  await db.update(bearMoods).set({
+    hunger: sql`LEAST(${bearMoods.hunger} + 20, 100)`,
+    happiness: sql`LEAST(${bearMoods.happiness} + 5, 100)`,
+    lastFedAt: new Date(),
+    mood: "happy",
+  }).where(eq(bearMoods.bearId, bearId));
+  return getOrCreateBearMood(bearId, 0);
+}
+
+/** Play with the bear: increase happiness, decrease energy */
+export async function playWithBear(bearId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  await db.update(bearMoods).set({
+    happiness: sql`LEAST(${bearMoods.happiness} + 15, 100)`,
+    energy: sql`GREATEST(${bearMoods.energy} - 10, 0)`,
+    hunger: sql`GREATEST(${bearMoods.hunger} - 5, 0)`,
+    lastPlayedAt: new Date(),
+    mood: "playing",
+  }).where(eq(bearMoods.bearId, bearId));
+  return getOrCreateBearMood(bearId, 0);
+}
+
+/** Put the bear to sleep: increase energy */
+export async function sleepBear(bearId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  await db.update(bearMoods).set({
+    energy: sql`LEAST(${bearMoods.energy} + 30, 100)`,
+    lastSleptAt: new Date(),
+    mood: "sleeping",
+  }).where(eq(bearMoods.bearId, bearId));
+  return getOrCreateBearMood(bearId, 0);
+}
+
+/** Clean the bear: increase cleanliness */
+export async function cleanBear(bearId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  await db.update(bearMoods).set({
+    cleanliness: sql`LEAST(${bearMoods.cleanliness} + 25, 100)`,
+    happiness: sql`LEAST(${bearMoods.happiness} + 5, 100)`,
+    mood: "happy",
+  }).where(eq(bearMoods.bearId, bearId));
+  return getOrCreateBearMood(bearId, 0);
+}
+
+/** Decay bear stats over time (called periodically or on access) */
+export async function decayBearStats(bearId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const mood = await getOrCreateBearMood(bearId, 0);
+  if (!mood) return null;
+
+  const now = Date.now();
+  const hoursSinceUpdate = (now - new Date(mood.updatedAt).getTime()) / (1000 * 60 * 60);
+  
+  if (hoursSinceUpdate < 1) return mood; // Only decay once per hour
+
+  const decayAmount = Math.floor(hoursSinceUpdate * 2); // 2 points per hour
+  
+  await db.update(bearMoods).set({
+    hunger: sql`GREATEST(${bearMoods.hunger} - ${decayAmount}, 0)`,
+    energy: sql`GREATEST(${bearMoods.energy} - ${Math.floor(decayAmount * 0.5)}, 0)`,
+    happiness: sql`GREATEST(${bearMoods.happiness} - ${Math.floor(decayAmount * 0.8)}, 0)`,
+    cleanliness: sql`GREATEST(${bearMoods.cleanliness} - ${Math.floor(decayAmount * 0.3)}, 0)`,
+  }).where(eq(bearMoods.bearId, bearId));
+
+  // Update mood based on lowest stat
+  const updated = await getOrCreateBearMood(bearId, 0);
+  if (updated) {
+    let newMood: typeof mood.mood = "happy";
+    const minStat = Math.min(updated.hunger, updated.energy, updated.happiness, updated.cleanliness);
+    if (minStat < 20) {
+      if (updated.hunger <= minStat) newMood = "hungry";
+      else if (updated.energy <= minStat) newMood = "tired";
+      else newMood = "thinking";
+    } else if (minStat < 50) {
+      newMood = "thinking";
+    }
+    if (newMood !== updated.mood) {
+      await db.update(bearMoods).set({ mood: newMood }).where(eq(bearMoods.bearId, bearId));
+    }
+  }
+
+  return getOrCreateBearMood(bearId, 0);
+}
+
+/** Assign displayId to a user if they don't have one */
+export async function ensureDisplayId(userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const [user] = await db.select({ displayId: users.displayId }).from(users).where(eq(users.id, userId)).limit(1);
+  if (user?.displayId) return user.displayId;
+  const displayId = `BEAR${userId}`;
+  await db.update(users).set({ displayId }).where(eq(users.id, userId));
+  return displayId;
 }
