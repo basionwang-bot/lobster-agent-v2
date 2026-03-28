@@ -8,18 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { BEAR_IMAGES, BEAR_TIERS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, getBearStateImage, emotionToMood, getBearSkin, RARITY_CONFIG, type BearMoodState } from "@/lib/bearAssets";
 import { toast } from "sonner";
 
 const TIER_INDEX: Record<string, number> = {
   bronze: 0, silver: 1, gold: 2, platinum: 3, diamond: 4, starlight: 5, king: 6,
 };
 
-const BEAR_TYPE_IMAGES: Record<string, string> = {
-  grizzly: BEAR_IMAGES.grizzly,
-  panda: BEAR_IMAGES.panda,
-  polar: BEAR_IMAGES.polar,
-};
+// Bear images now use getBearStateImage() for mood-based display
 
 interface UserCardProps {
   userId: number | null;
@@ -116,7 +112,11 @@ function UserCardContent({
   onStartChat: (name: string, emoji?: string) => void;
 }) {
   const { user: cardUser, profile, bear, isFollowing, friendshipStatus } = data;
-  const bearImg = bear ? BEAR_TYPE_IMAGES[bear.bearType] || BEAR_IMAGES.grizzly : null;
+  // Use mood-based bear image
+  const bearMood: BearMoodState = bear?.emotion ? emotionToMood(bear.emotion) : "happy";
+  const bearImg = bear ? getBearStateImage(bear.bearType, bearMood) : null;
+  const bearSkin = bear ? getBearSkin(bear.bearType) : null;
+  const rarityConfig = bearSkin ? RARITY_CONFIG[bearSkin.rarity] : null;
   const tierIdx = bear ? TIER_INDEX[bear.tier] ?? 0 : 0;
   const tier = BEAR_TIERS[tierIdx];
   const displayName = cardUser.name || cardUser.username || "未知用户";

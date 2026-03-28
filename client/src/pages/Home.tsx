@@ -9,7 +9,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { MessageCircle, TrendingUp, Users, Heart, Sparkles, ArrowRight, LogIn, GraduationCap, FileSearch } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_SKINS, BEAR_STATE_IMAGES, getBearStateImage, emotionToMood, RARITY_CONFIG, type BearMoodState } from "@/lib/bearAssets";
 
 const features = [
   {
@@ -204,32 +204,44 @@ export default function Home() {
                     className="w-72 sm:w-80 lg:w-[400px] block"
                   />
                 </motion.div>
-                {/* 三个小头像环绕在主图下方 */}
-                <div className="flex items-center justify-center gap-4 mt-4">
-                  {[
-                    { img: BEAR_IMAGES.grizzly, name: "可可", ring: "oklch(0.52 0.09 55 / 0.25)" },
-                    { img: BEAR_IMAGES.panda, name: "圆圆", ring: "oklch(0.50 0.10 155 / 0.25)" },
-                    { img: BEAR_IMAGES.polar, name: "冰冰", ring: "oklch(0.78 0.08 230 / 0.25)" },
-                  ].map((bear, i) => (
-                    <motion.div
-                      key={bear.name}
-                      initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 0.6 + i * 0.15 }}
-                      className="flex flex-col items-center gap-1"
-                    >
-                      <motion.img
-                        src={bear.img}
-                        alt={bear.name}
-                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-md bg-white/80"
-                        style={{ border: `2.5px solid ${bear.ring}` }}
-                        whileHover={{ scale: 1.15, rotate: i % 2 === 0 ? 5 : -5 }}
-                      />
-                      <span className="text-[11px] font-semibold" style={{ color: "oklch(0.45 0.06 55)" }}>
-                        {bear.name}
-                      </span>
-                    </motion.div>
-                  ))}
+                {/* 所有8只小熊头像展示 */}
+                <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+                  {BEAR_SKINS.map((bear, i) => {
+                    const rc = RARITY_CONFIG[bear.rarity];
+                    // If user has this bear, show current mood state
+                    const isUserBear = bearQuery.data?.bearType === bear.type;
+                    const bearMood = isUserBear && bearQuery.data?.emotion
+                      ? emotionToMood(bearQuery.data.emotion)
+                      : "happy";
+                    const displayImg = isUserBear
+                      ? getBearStateImage(bear.type, bearMood as BearMoodState)
+                      : bear.image;
+                    return (
+                      <motion.div
+                        key={bear.type}
+                        initial={{ opacity: 0, scale: 0 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 0.5 + i * 0.08 }}
+                        className="flex flex-col items-center gap-1"
+                      >
+                        <motion.div className="relative">
+                          <motion.img
+                            src={displayImg}
+                            alt={bear.name}
+                            className={`w-11 h-11 sm:w-13 sm:h-13 rounded-full shadow-md bg-white/80 object-cover ${isUserBear ? "ring-2 ring-offset-1" : ""}`}
+                            style={{ border: `2px solid ${rc.color}40`, ...(isUserBear ? { ringColor: bear.themeColor } : {}) }}
+                            whileHover={{ scale: 1.15, rotate: i % 2 === 0 ? 5 : -5 }}
+                          />
+                          {isUserBear && (
+                            <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-green-500 border-2 border-white" />
+                          )}
+                        </motion.div>
+                        <span className="text-[10px] font-semibold" style={{ color: isUserBear ? bear.themeColor : "oklch(0.45 0.06 55)" }}>
+                          {isUserBear ? bearQuery.data?.bearName : bear.name}
+                        </span>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               </div>
             </motion.div>
@@ -304,12 +316,14 @@ export default function Home() {
             </p>
           </motion.div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8 lg:gap-10">
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-6 lg:gap-8">
             {[
               { img: BEAR_IMAGES.bronzeTier, label: "小熊崽", sub: "青铜", color: "#CD7F32" },
               { img: BEAR_IMAGES.silverTier, label: "学徒熊", sub: "白银", color: "#8B9DAF" },
               { img: BEAR_IMAGES.goldTier, label: "学者熊", sub: "黄金", color: "#D4A017" },
+              { img: BEAR_IMAGES.platinumTier, label: "研究熊", sub: "铂金", color: "#4ECDC4" },
               { img: BEAR_IMAGES.diamondTier, label: "魔法熊", sub: "钻石", color: "#5B9BD5" },
+              { img: BEAR_IMAGES.starlightTier, label: "星辰熊", sub: "星耀", color: "#9B59B6" },
               { img: BEAR_IMAGES.kingTier, label: "王者熊", sub: "王者", color: "#E74C3C" },
             ].map((tier, i) => (
               <motion.div
@@ -322,7 +336,7 @@ export default function Home() {
               >
                 <motion.div
                   whileHover={{ scale: 1.08, rotate: [0, -3, 3, 0] }}
-                  className="w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-2xl overflow-hidden bg-white shadow-md mb-3 p-2.5"
+                  className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-2xl overflow-hidden bg-white shadow-md mb-2 p-2"
                   style={{ border: `2.5px solid ${tier.color}25` }}
                 >
                   <img src={tier.img} alt={tier.label} className="w-full h-full object-contain" />

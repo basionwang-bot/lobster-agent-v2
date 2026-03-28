@@ -1,16 +1,16 @@
 /*
  * 熊 Agent — 领养小熊
- * 选择你的小熊伙伴：8种角色可选（含稀有度标识）
+ * 选择你的小熊伙伴：8种角色可选（含稀有度标识 + 解锁机制）
  * 接入真实 tRPC API
  */
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, ChevronRight, Check, Loader2, Star } from "lucide-react";
+import { Heart, ChevronRight, Check, Loader2, Star, Lock, Sparkles } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import Navbar from "@/components/Navbar";
-import { BEAR_IMAGES, BEAR_SKINS, RARITY_CONFIG } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_SKINS, RARITY_CONFIG, checkUnlockStatus, RARITY_UNLOCK_REQUIREMENTS, BEAR_STATE_IMAGES, type BearMoodState } from "@/lib/bearAssets";
 import { toast } from "sonner";
 
 type BearType = "grizzly" | "panda" | "polar" | "honey" | "redPanda" | "sun" | "raccoon" | "moon";
@@ -26,6 +26,7 @@ export default function Adopt() {
   const [selectedBear, setSelectedBear] = useState<BearType | null>(null);
   const [selectedPersonality, setSelectedPersonality] = useState<"teacher" | "friend" | "cool" | null>(null);
   const [bearName, setBearName] = useState("");
+  const [previewMood, setPreviewMood] = useState<BearMoodState>("happy");
   const [, navigate] = useLocation();
   const { isAuthenticated, loading: authLoading } = useAuth();
 
@@ -66,16 +67,42 @@ export default function Adopt() {
     }
   }, [bearQuery.data, navigate]);
 
+  // Cycle preview mood for selected bear
+  useEffect(() => {
+    if (!selectedBear || step !== 0) return;
+    const moods: BearMoodState[] = ["happy", "studying", "sleeping", "hungry", "playing"];
+    let idx = 0;
+    const interval = setInterval(() => {
+      idx = (idx + 1) % moods.length;
+      setPreviewMood(moods[idx]);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [selectedBear, step]);
+
+  // User's current tier/exp for unlock checking (new users = bronze/0)
+  const userTier = "bronze";
+  const userExp = 0;
+
   const canNext =
     (step === 0 && selectedBear) ||
     (step === 1 && selectedPersonality) ||
     (step === 2 && bearName.trim());
 
+  const handleBearSelect = (bearType: BearType) => {
+    const skin = BEAR_SKINS.find(b => b.type === bearType);
+    if (!skin) return;
+    const unlock = checkUnlockStatus(skin.rarity, userTier, userExp);
+    if (!unlock.unlocked) {
+      toast.error(`${skin.name} 尚未解锁：${unlock.reason}`);
+      return;
+    }
+    setSelectedBear(bearType);
+  };
+
   const handleNext = () => {
     if (step < 2) {
       setStep(step + 1);
     } else {
-      // Submit adoption
       if (!selectedBear || !selectedPersonality || !bearName.trim()) return;
       adoptMutation.mutate({
         bearName: bearName.trim(),
@@ -86,8 +113,6 @@ export default function Adopt() {
   };
 
   const stepLabels = ["选择小熊", "设定性格", "取个名字"];
-
-  // Get selected bear's image for step 2
   const selectedBearSkin = BEAR_SKINS.find(b => b.type === selectedBear);
   const selectedBearImage = selectedBearSkin?.image || BEAR_IMAGES.grizzly;
 
@@ -103,7 +128,7 @@ export default function Adopt() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="container py-8 max-w-4xl">
+      <div className="container py-8 max-w-5xl">
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
           <h1 className="text-3xl font-black" style={{ color: "oklch(0.30 0.06 55)" }}>领养你的学习小熊</h1>
@@ -138,23 +163,78 @@ export default function Adopt() {
           {step === 0 && (
             <motion.div key="step0" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
               <h2 className="text-xl font-bold text-center mb-6" style={{ color: "oklch(0.30 0.06 55)" }}>选择你的小熊伙伴</h2>
+
+              {/* Selected bear preview with mood states */}
+              {selectedBear && selectedBearSkin && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="mb-8 p-6 rounded-3xl text-center max-w-md mx-auto"
+                  style={{
+                    background: `linear-gradient(135deg, ${selectedBearSkin.themeColor}08, ${selectedBearSkin.themeColor}15)`,
+                    border: `2px solid ${selectedBearSkin.themeColor}30`,
+                  }}
+                >
+                  <div className="relative w-32 h-32 mx-auto mb-3">
+                    <AnimatePresence mode="wait">
+                      <motion.img
+                        key={previewMood}
+                        src={BEAR_STATE_IMAGES[selectedBear]?.[previewMood] || selectedBearSkin.image}
+                        alt={`${selectedBearSkin.name} - ${previewMood}`}
+                        className="w-32 h-32 object-contain"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        transition={{ duration: 0.3 }}
+                      />
+                    </AnimatePresence>
+                  </div>
+                  <p className="text-sm font-bold mb-2" style={{ color: selectedBearSkin.themeColor }}>
+                    {selectedBearSkin.name} 的多种形态
+                  </p>
+                  <div className="flex justify-center gap-2">
+                    {(["happy", "studying", "sleeping", "hungry", "playing"] as BearMoodState[]).map((mood) => (
+                      <button
+                        key={mood}
+                        onClick={() => setPreviewMood(mood)}
+                        className={`w-10 h-10 rounded-xl overflow-hidden border-2 transition-all ${previewMood === mood ? "scale-110 shadow-md" : "opacity-60 hover:opacity-100"}`}
+                        style={{ borderColor: previewMood === mood ? selectedBearSkin.themeColor : "transparent" }}
+                      >
+                        <img
+                          src={BEAR_STATE_IMAGES[selectedBear]?.[mood] || selectedBearSkin.image}
+                          alt={mood}
+                          className="w-full h-full object-contain"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    <Sparkles className="w-3 h-3 inline mr-1" />
+                    {selectedBearSkin.skill}
+                  </p>
+                </motion.div>
+              )}
+
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                 {BEAR_SKINS.map((bear) => {
                   const rConfig = RARITY_CONFIG[bear.rarity];
                   const isSelected = selectedBear === bear.type;
+                  const unlock = checkUnlockStatus(bear.rarity, userTier, userExp);
+                  const isLocked = !unlock.unlocked;
+
                   return (
                     <motion.div
                       key={bear.type}
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => setSelectedBear(bear.type as BearType)}
-                      className={`bear-card p-4 text-center cursor-pointer transition-all relative overflow-hidden ${
+                      whileHover={{ scale: isLocked ? 1 : 1.03 }}
+                      whileTap={{ scale: isLocked ? 1 : 0.97 }}
+                      onClick={() => handleBearSelect(bear.type as BearType)}
+                      className={`bear-card p-4 text-center transition-all relative overflow-hidden ${
                         isSelected ? "ring-2 shadow-lg" : ""
-                      }`}
+                      } ${isLocked ? "cursor-not-allowed" : "cursor-pointer"}`}
                       style={isSelected ? { borderColor: bear.themeColor, boxShadow: `0 0 20px ${bear.themeColor}25` } : {}}
                     >
                       {/* Rarity badge */}
-                      <div className="absolute top-2 right-2">
+                      <div className="absolute top-2 right-2 z-10">
                         <span
                           className="px-2 py-0.5 rounded-full text-[9px] font-bold text-white"
                           style={{ background: rConfig.color }}
@@ -163,10 +243,20 @@ export default function Adopt() {
                         </span>
                       </div>
 
+                      {/* Lock overlay */}
+                      {isLocked && (
+                        <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center rounded-2xl">
+                          <Lock className="w-8 h-8 text-white/80 mb-2" />
+                          <p className="text-white/90 text-[10px] font-bold px-3 text-center leading-tight">
+                            {RARITY_UNLOCK_REQUIREMENTS[bear.rarity].description}
+                          </p>
+                        </div>
+                      )}
+
                       <motion.img
                         src={bear.image}
                         alt={bear.name}
-                        className="w-24 h-24 mx-auto mb-3 object-contain"
+                        className={`w-24 h-24 mx-auto mb-3 object-contain ${isLocked ? "grayscale" : ""}`}
                         animate={isSelected ? { y: [0, -8, 0] } : {}}
                         transition={{ duration: 2, repeat: Infinity }}
                       />
@@ -189,6 +279,25 @@ export default function Adopt() {
                     </motion.div>
                   );
                 })}
+              </div>
+
+              {/* Unlock legend */}
+              <div className="mt-6 p-4 rounded-2xl bg-muted/30 max-w-2xl mx-auto">
+                <p className="text-xs font-bold text-muted-foreground mb-2">解锁条件说明</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(["common", "rare", "epic", "legendary"] as const).map((r) => {
+                    const rc = RARITY_CONFIG[r];
+                    const req = RARITY_UNLOCK_REQUIREMENTS[r];
+                    return (
+                      <div key={r} className="flex items-center gap-2 text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded-full text-white font-bold" style={{ background: rc.color, fontSize: "9px" }}>
+                          {rc.label}
+                        </span>
+                        <span className="text-muted-foreground">{req.description}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </motion.div>
           )}

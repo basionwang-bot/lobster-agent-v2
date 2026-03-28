@@ -20,6 +20,7 @@ import { socialRouter } from "./socialRouter";
 import { voiceRouter } from "./voiceRouter";
 import { blogRouter } from "./blogRouter";
 import { bearMoodRouter } from "./bearMoodRouter";
+import { checkAdoptionEligibility, BEAR_TYPE_RARITY } from "@shared/bearUnlock";
 
 // ==================== AUTH ROUTER ====================
 
@@ -196,6 +197,23 @@ const bearRouter = router({
       const existing = await db.getBearByUserId(ctx.user.id);
       if (existing) {
         throw new TRPCError({ code: "CONFLICT", message: "你已经领养了一只小熊" });
+      }
+
+      // Check rarity unlock requirements
+      // For first-time users (no existing bear), check if they have another bear's stats
+      // Since this is first adoption, we use experience = 0 and tier = "bronze" for new users
+      const rarity = BEAR_TYPE_RARITY[input.bearType];
+      if (rarity && rarity !== "common") {
+        // For non-common bears, check if user has earned enough from previous activities
+        // New users without a bear default to bronze/0 exp, so they can only adopt common bears
+        // Unless they've been gifted exp through other means (classroom, etc.)
+        const eligibility = checkAdoptionEligibility(input.bearType, "bronze", 0);
+        if (!eligibility.allowed) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: `无法领养此小熊：${eligibility.reason}`,
+          });
+        }
       }
 
       const bear = await db.createBear({

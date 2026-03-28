@@ -12,7 +12,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import Navbar from "@/components/Navbar";
-import { BEAR_IMAGES, BEAR_TIERS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, getBearStateImage, emotionToMood, type BearMoodState } from "@/lib/bearAssets";
 import ChatMarkdown from "@/components/ChatMarkdown";
 import { toast } from "sonner";
 
@@ -27,11 +27,7 @@ const TIER_INDEX: Record<string, number> = {
   bronze: 0, silver: 1, gold: 2, platinum: 3, diamond: 4, starlight: 5, king: 6,
 };
 
-const BEAR_TYPE_IMAGES: Record<string, string> = {
-  grizzly: BEAR_IMAGES.grizzly,
-  panda: BEAR_IMAGES.panda,
-  polar: BEAR_IMAGES.polar,
-};
+// Bear type images now come from getBearStateImage() which supports mood states
 
 export default function Chat() {
   const [, navigate] = useLocation();
@@ -234,7 +230,11 @@ export default function Chat() {
 
   const bear = bearQuery.data;
   const currentTier = bear ? BEAR_TIERS[TIER_INDEX[bear.tier] ?? 0] : BEAR_TIERS[0];
-  const bearImage = bear ? BEAR_TYPE_IMAGES[bear.bearType] || BEAR_IMAGES.grizzly : BEAR_IMAGES.grizzly;
+  // Dynamic bear image based on current emotion/mood
+  const bearMood: BearMoodState = bear?.emotion ? emotionToMood(bear.emotion) : "happy";
+  const bearImage = bear ? getBearStateImage(bear.bearType, bearMood) : BEAR_IMAGES.grizzly;
+  // When streaming (bear is "thinking"), show studying state
+  const activeBearImage = isStreaming ? getBearStateImage(bear?.bearType || "grizzly", "studying") : bearImage;
   const nextTierExp = BEAR_TIERS[(TIER_INDEX[bear?.tier ?? "bronze"] ?? 0) + 1]?.minExp ?? currentTier.minExp + 500;
   const expProgress = bear ? ((bear.experience - currentTier.minExp) / (nextTierExp - currentTier.minExp)) * 100 : 0;
 
@@ -263,12 +263,18 @@ export default function Chat() {
           {/* Bear Avatar */}
           <div className="text-center space-y-3">
             <motion.img
-              src={bearImage}
+              src={activeBearImage}
               alt={bear.bearName}
-              className="w-32 h-32 mx-auto object-contain"
+              className="w-32 h-32 mx-auto object-contain transition-all duration-500"
               animate={{ y: [0, -6, 0] }}
               transition={{ duration: 3, repeat: Infinity }}
             />
+            {/* Mood indicator */}
+            <div className="flex items-center justify-center gap-1 mt-1">
+              <span className="text-[10px] text-muted-foreground">
+                {isStreaming ? "💭 思考中..." : bearMood === "happy" ? "😊 开心" : bearMood === "studying" ? "📖 学习中" : bearMood === "sleeping" ? "😴 睡觉" : bearMood === "hungry" ? "🍔 饥饿" : "🎮 玩耍"}
+              </span>
+            </div>
             <div>
               <h3 className="font-extrabold text-xl" style={{ color: "oklch(0.30 0.06 55)" }}>{bear.bearName}</h3>
               <div className="flex items-center justify-center gap-2 mt-1">
@@ -437,7 +443,7 @@ export default function Chat() {
 
           {/* Chat Header (mobile) */}
           <div className="lg:hidden px-4 py-3 border-b border-[oklch(0.52_0.09_55/0.1)] flex items-center gap-3 bg-white/90 backdrop-blur-sm relative z-10">
-            <img src={bearImage} alt={bear.bearName} className="w-10 h-10 rounded-full" />
+            <img src={activeBearImage} alt={bear.bearName} className="w-10 h-10 rounded-full" />
             <div className="flex-1">
               <h2 className="font-bold text-sm" style={{ color: "oklch(0.30 0.06 55)" }}>{bear.bearName} · 你的学习伙伴</h2>
               <p className="text-xs text-muted-foreground">{currentTier.rank}段位 · 经验值 {bear.experience}</p>
@@ -457,10 +463,9 @@ export default function Chat() {
           {messages.length === 0 && !isStreaming && (
             <div className="flex-1 flex items-center justify-center relative z-10">
               <div className="text-center">
-                <motion.img
-                  src={bearImage}
+                <motion.img                  src={activeBearImage}
                   alt={bear.bearName}
-                  className="w-24 h-24 mx-auto mb-4 opacity-60"
+                  className="w-9 h-9 rounded-full shrink-0 mt-1"
                   animate={{ y: [0, -8, 0] }}
                   transition={{ duration: 3, repeat: Infinity }}
                 />
@@ -520,7 +525,7 @@ export default function Chat() {
               {/* Streaming message */}
               {isStreaming && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3">
-                  <img src={bearImage} alt={bear.bearName} className="w-9 h-9 rounded-full shrink-0" />
+                  <img src={activeBearImage} alt={bear.bearName} className="w-9 h-9 rounded-full shrink-0" />
                   <div className="max-w-[70%] bg-white px-4 py-3 rounded-2xl rounded-bl-md border border-[oklch(0.52_0.09_55/0.1)] shadow-sm text-sm">
                     {streamContent ? (
                       <ChatMarkdown isStreaming>{streamContent}</ChatMarkdown>

@@ -1,6 +1,7 @@
 /*
  * 熊 Agent 资源库 — 所有图片、段位、情绪、皮肤配置
  * 设计风格：圆润Q版探险家熊，戴探险帽+绿色书包，原创设计避免侵权
+ * v3: 新增多形态图片映射、稀有度解锁机制
  */
 
 export const BEAR_IMAGES = {
@@ -33,13 +34,91 @@ export const BEAR_IMAGES = {
   starlightTier: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/tier-starlight-bear_b5c70c45.png",
   kingTier: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/tier-king-bear_94a2b121.png",
 
-  // 情绪状态（5种）
+  // 情绪状态（5种 - 通用）
   happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/emotion-happy-bear_71ffc50f.png",
   thinking: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/emotion-thinking-bear_912fe46c.png",
   tired: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/emotion-tired-bear_abeb8d80.png",
   levelUp: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/emotion-levelup-bear_cba43b18.png",
   studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/emotion-studying-bear_58ab8f78.png",
 };
+
+// ==================== 多形态图片映射 ====================
+
+export type BearMoodState = "happy" | "studying" | "sleeping" | "hungry" | "playing";
+
+/**
+ * 每种小熊的5种形态图片
+ * key: bearType, value: { mood: imageUrl }
+ */
+export const BEAR_STATE_IMAGES: Record<string, Record<BearMoodState, string>> = {
+  grizzly: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-grizzly-happy-66JwmDPdHRzAm8ck6CjtWr.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-grizzly-studying-8hJc8rTSZYwc7FwvRMY2DE.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-grizzly-sleeping-aKbJDYpiYhNpTTWhXDhCae.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-grizzly-hungry-P5bggCQWsmn6hZSig7sCkT.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-grizzly-playing-mmUeuqdESYvwMRZEV2Epep.webp",
+  },
+  panda: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-panda-happy-SBauhjUKXtAaam4TuHYp2Q.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-panda-studying-MjHHwLskf8pkLYqc3MceSG.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-panda-sleeping-XFfUVm8f2HBpbUA5SHnCux.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-panda-hungry-JCXDYuKq48aDhxBPwTS3cD.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-panda-playing-i3tXgBj4PwgAz6hfMB7ft2.webp",
+  },
+  polar: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-polar-happy-Z8JmwqWuJSNX9D5waAVoug.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-polar-studying-C2n6gviG4DJTWaYMiUjmdj.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-polar-sleeping-8tzqYEhZvNfec3DEZSCi7n.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-polar-hungry-6LEJ7gy4RNy9xKoSkQYMk3.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-polar-playing-Tcnt2n27d36KdCpN745Zya.webp",
+  },
+  honey: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-honey-happy-V7ZD3iAeCAbPyZUSAP5Sy7.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-honey-studying-mpreeANr4NwrJXk2ZE2swX.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-honey-sleeping-2w7r4mJ7sx7w4TjxaqyfxT.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-honey-hungry-i5BA2LyTE7sWTpRp55SVzU.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-honey-playing-mmEhrEWQohaY6nKX8Lodcx.webp",
+  },
+  redPanda: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-redpanda-happy-73p24af86qhccsWrkNmFe5.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-redpanda-studying-E3ZhYkYG2sng6AiiqFmrGP.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-redpanda-sleeping-jrtpZVmMEhexjzp5b896GK.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-redpanda-hungry-4tAiRdyHEYcAdxwNHktTSW.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-redpanda-playing-ioQwxz7dP3MgN3CXwqoM6r.webp",
+  },
+  sun: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-sun-happy-gpovqHQNoMeYKrNyow9af3.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-sun-studying-D5zLJEoJq7Wwiy9Fz2sVrp.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-sun-sleeping-KLyNFqR9CDq5CZbQZArMAL.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-sun-hungry-UzxW4ZCkUsATmnNaNvkDsG.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-sun-playing-U5tpFzTi6XjJfqLyENZh2t.webp",
+  },
+  raccoon: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-raccoon-happy-JnuGRAjLmpgYV9ZcGcDLmM.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-raccoon-studying-cDzNFL9mKNfCMR96kt3WXE.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-raccoon-sleeping-jE46FhCTjVMwMqoBPtq3qG.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-raccoon-hungry-Dg4MwGrPZSGXzjdVvCdbHX.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-raccoon-playing-7kT8wa3PdwL6QBThhNneJ8.webp",
+  },
+  moon: {
+    happy: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-moon-happy-99EkXRhQZNdhBHhVDjfote.webp",
+    studying: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-moon-studying-5pZ5FhiZhfsFKJeHzwcEPv.webp",
+    sleeping: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-moon-sleeping-mSCquVyoHXrahtSAzx292r.webp",
+    hungry: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-moon-hungry-No9bqWGnsSL4hDLQevwYaj.webp",
+    playing: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-moon-playing-573Z9q2JQcTnjCzKSkhB9g.webp",
+  },
+};
+
+/** 情绪状态的中文标签 */
+export const MOOD_LABELS: Record<BearMoodState, { label: string; emoji: string; description: string }> = {
+  happy: { label: "开心", emoji: "😊", description: "心情愉悦，学习效率 UP" },
+  studying: { label: "学习中", emoji: "📖", description: "正在认真学习知识" },
+  sleeping: { label: "睡觉", emoji: "😴", description: "小熊在休息，恢复精力中" },
+  hungry: { label: "饥饿", emoji: "🍔", description: "肚子咕咕叫，需要补充能量" },
+  playing: { label: "玩耍", emoji: "🎮", description: "放松心情，劳逸结合" },
+};
+
+// ==================== 段位配置 ====================
 
 export interface BearTier {
   name: string;
@@ -49,17 +128,80 @@ export interface BearTier {
   image: string;
   minExp: number;
   description: string;
+  /** 段位对应的 DB tier 值 */
+  tierKey: string;
 }
 
 export const BEAR_TIERS: BearTier[] = [
-  { name: "小熊崽", rank: "青铜", color: "#CD7F32", bgColor: "#FFF0DB", image: BEAR_IMAGES.bronzeTier, minExp: 0, description: "刚刚开始学习之旅的小可爱，戴着奶嘴的萌新" },
-  { name: "学徒熊", rank: "白银", color: "#8B9DAF", bgColor: "#F0F4F8", image: BEAR_IMAGES.silverTier, minExp: 100, description: "穿上蓝色小马甲，拿起笔记本认真学习" },
-  { name: "学者熊", rank: "黄金", color: "#D4A017", bgColor: "#FFFBE6", image: BEAR_IMAGES.goldTier, minExp: 300, description: "戴上学士帽，披上金色披风，知识发光" },
-  { name: "研究熊", rank: "铂金", color: "#4ECDC4", bgColor: "#E8FFF9", image: BEAR_IMAGES.platinumTier, minExp: 600, description: "穿上实验服，戴上眼镜，像科学家一样探索" },
-  { name: "魔法熊", rank: "钻石", color: "#5B9BD5", bgColor: "#EBF5FF", image: BEAR_IMAGES.diamondTier, minExp: 1000, description: "披上钻石法袍，手持魔杖，知识就是魔法" },
-  { name: "星辰熊", rank: "星耀", color: "#9B59B6", bgColor: "#F5EEFF", image: BEAR_IMAGES.starlightTier, minExp: 1500, description: "身披星辰紫袍，手持星图，融会贯通" },
-  { name: "王者熊", rank: "王者", color: "#E74C3C", bgColor: "#FFF0EE", image: BEAR_IMAGES.kingTier, minExp: 2000, description: "身穿龙袍，头戴皇冠，知识的最终王者" },
+  { name: "小熊崽", rank: "青铜", color: "#CD7F32", bgColor: "#FFF0DB", image: BEAR_IMAGES.bronzeTier, minExp: 0, description: "刚刚开始学习之旅的小可爱，戴着奶嘴的萌新", tierKey: "bronze" },
+  { name: "学徒熊", rank: "白银", color: "#8B9DAF", bgColor: "#F0F4F8", image: BEAR_IMAGES.silverTier, minExp: 100, description: "穿上蓝色小马甲，拿起笔记本认真学习", tierKey: "silver" },
+  { name: "学者熊", rank: "黄金", color: "#D4A017", bgColor: "#FFFBE6", image: BEAR_IMAGES.goldTier, minExp: 300, description: "戴上学士帽，披上金色披风，知识发光", tierKey: "gold" },
+  { name: "研究熊", rank: "铂金", color: "#4ECDC4", bgColor: "#E8FFF9", image: BEAR_IMAGES.platinumTier, minExp: 600, description: "穿上实验服，戴上眼镜，像科学家一样探索", tierKey: "platinum" },
+  { name: "魔法熊", rank: "钻石", color: "#5B9BD5", bgColor: "#EBF5FF", image: BEAR_IMAGES.diamondTier, minExp: 1000, description: "披上钻石法袍，手持魔杖，知识就是魔法", tierKey: "diamond" },
+  { name: "星辰熊", rank: "星耀", color: "#9B59B6", bgColor: "#F5EEFF", image: BEAR_IMAGES.starlightTier, minExp: 1500, description: "身披星辰紫袍，手持星图，融会贯通", tierKey: "starlight" },
+  { name: "王者熊", rank: "王者", color: "#E74C3C", bgColor: "#FFF0EE", image: BEAR_IMAGES.kingTier, minExp: 2000, description: "身穿龙袍，头戴皇冠，知识的最终王者", tierKey: "king" },
 ];
+
+// ==================== 稀有度解锁机制 ====================
+
+export type BearRarity = "common" | "rare" | "epic" | "legendary";
+
+/** 稀有度配置 */
+export const RARITY_CONFIG = {
+  common: { label: "普通", color: "#8B9DAF", bgColor: "#F0F4F8", borderColor: "#C8D6E5", stars: 1 },
+  rare: { label: "稀有", color: "#3498DB", bgColor: "#EBF5FF", borderColor: "#85C1E9", stars: 2 },
+  epic: { label: "史诗", color: "#9B59B6", bgColor: "#F5EEFF", borderColor: "#BB8FCE", stars: 3 },
+  legendary: { label: "传说", color: "#F39C12", bgColor: "#FFF8E1", borderColor: "#F7DC6F", stars: 4 },
+} as const;
+
+/**
+ * 稀有度解锁条件
+ * - common: 无条件，新用户可直接领养
+ * - rare: 需要白银段位（100 exp）或以上
+ * - epic: 需要黄金段位（300 exp）或以上
+ * - legendary: 需要钻石段位（1000 exp）或以上
+ */
+export const RARITY_UNLOCK_REQUIREMENTS: Record<BearRarity, {
+  minTier: string;
+  minExp: number;
+  description: string;
+}> = {
+  common: { minTier: "bronze", minExp: 0, description: "新手即可领养" },
+  rare: { minTier: "silver", minExp: 100, description: "需达到白银段位（100经验）" },
+  epic: { minTier: "gold", minExp: 300, description: "需达到黄金段位（300经验）" },
+  legendary: { minTier: "diamond", minExp: 1000, description: "需达到钻石段位（1000经验）" },
+};
+
+/** 段位优先级，用于比较 */
+const TIER_ORDER = ["bronze", "silver", "gold", "platinum", "diamond", "starlight", "king"];
+
+/**
+ * 检查用户是否满足领养某稀有度小熊的条件
+ * @param rarity 小熊稀有度
+ * @param userTier 用户当前段位（如 "bronze"）
+ * @param userExp 用户当前经验值
+ * @returns { unlocked, reason }
+ */
+export function checkUnlockStatus(
+  rarity: BearRarity,
+  userTier?: string,
+  userExp?: number,
+): { unlocked: boolean; reason: string } {
+  const req = RARITY_UNLOCK_REQUIREMENTS[rarity];
+  if (!req || req.minExp === 0) return { unlocked: true, reason: "可直接领养" };
+
+  const currentTierIndex = TIER_ORDER.indexOf(userTier || "bronze");
+  const requiredTierIndex = TIER_ORDER.indexOf(req.minTier);
+  const exp = userExp ?? 0;
+
+  if (currentTierIndex >= requiredTierIndex || exp >= req.minExp) {
+    return { unlocked: true, reason: "已解锁" };
+  }
+
+  return { unlocked: false, reason: req.description };
+}
+
+// ==================== 小熊皮肤配置 ====================
 
 export interface BearSkin {
   name: string;
@@ -67,11 +209,8 @@ export interface BearSkin {
   image: string;
   description: string;
   personality: string;
-  /** 稀有度：common | rare | epic | legendary */
-  rarity: "common" | "rare" | "epic" | "legendary";
-  /** 特殊技能描述 */
+  rarity: BearRarity;
   skill: string;
-  /** 主题色 */
   themeColor: string;
 }
 
@@ -161,13 +300,61 @@ export const BEAR_SKINS: BearSkin[] = [
   },
 ];
 
-/** 稀有度配置 */
-export const RARITY_CONFIG = {
-  common: { label: "普通", color: "#8B9DAF", bgColor: "#F0F4F8", borderColor: "#C8D6E5", stars: 1 },
-  rare: { label: "稀有", color: "#3498DB", bgColor: "#EBF5FF", borderColor: "#85C1E9", stars: 2 },
-  epic: { label: "史诗", color: "#9B59B6", bgColor: "#F5EEFF", borderColor: "#BB8FCE", stars: 3 },
-  legendary: { label: "传说", color: "#F39C12", bgColor: "#FFF8E1", borderColor: "#F7DC6F", stars: 4 },
-} as const;
+// ==================== 工具函数 ====================
+
+/**
+ * 根据小熊类型和当前心情获取对应的形态图片
+ * @param bearType 小熊类型 (grizzly, panda, etc.)
+ * @param mood 当前心情状态
+ * @returns 对应的图片 URL，如果没有找到则返回默认图片
+ */
+export function getBearStateImage(bearType: string, mood: BearMoodState): string {
+  const states = BEAR_STATE_IMAGES[bearType];
+  if (states && states[mood]) return states[mood];
+  // fallback: 返回默认头像
+  const skin = BEAR_SKINS.find(s => s.type === bearType);
+  return skin?.image || BEAR_IMAGES.grizzly;
+}
+
+/**
+ * 根据数据库的 emotion 字段映射到 BearMoodState
+ * DB emotion: happy | thinking | tired | levelup | studying
+ * UI mood: happy | studying | sleeping | hungry | playing
+ */
+export function emotionToMood(emotion: string): BearMoodState {
+  switch (emotion) {
+    case "happy": return "happy";
+    case "studying": return "studying";
+    case "tired": return "sleeping";
+    case "thinking": return "studying";
+    case "levelup": return "playing";
+    default: return "happy";
+  }
+}
+
+/**
+ * 获取小熊皮肤信息
+ */
+export function getBearSkin(bearType: string): BearSkin | undefined {
+  return BEAR_SKINS.find(s => s.type === bearType);
+}
+
+/**
+ * 获取段位信息
+ */
+export function getTierInfo(tierKey: string): BearTier | undefined {
+  return BEAR_TIERS.find(t => t.tierKey === tierKey);
+}
+
+/**
+ * 根据经验值获取当前段位
+ */
+export function getTierByExp(exp: number): BearTier {
+  for (let i = BEAR_TIERS.length - 1; i >= 0; i--) {
+    if (exp >= BEAR_TIERS[i].minExp) return BEAR_TIERS[i];
+  }
+  return BEAR_TIERS[0];
+}
 
 export interface BearEmotion {
   name: string;

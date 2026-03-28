@@ -15,7 +15,7 @@ import { trpc } from "@/lib/trpc";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BEAR_IMAGES, BEAR_TIERS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, getBearStateImage, emotionToMood, getBearSkin, RARITY_CONFIG, MOOD_LABELS, type BearMoodState } from "@/lib/bearAssets";
 import { toast } from "sonner";
 
 const TIER_INDEX: Record<string, number> = {
@@ -89,6 +89,12 @@ export default function Profile() {
   const bear = bearQuery.data;
   const tierIdx = bear ? (TIER_INDEX[bear.tier] ?? 0) : 0;
   const tier = BEAR_TIERS[tierIdx];
+  // Mood-based bear image
+  const bearMood: BearMoodState = bear?.emotion ? emotionToMood(bear.emotion) : "happy";
+  const bearStateImg = bear ? getBearStateImage(bear.bearType, bearMood) : BEAR_IMAGES.grizzly;
+  const bearSkin = bear ? getBearSkin(bear.bearType) : null;
+  const rarityConfig = bearSkin ? RARITY_CONFIG[bearSkin.rarity] : null;
+  const moodInfo = MOOD_LABELS[bearMood];
   const roleInfo = ROLE_LABELS[user?.role || "junior"] || ROLE_LABELS.junior;
 
   return (
@@ -253,12 +259,22 @@ export default function Profile() {
               <PawPrint className="w-4 h-4" style={{ color: "oklch(0.52 0.09 55)" }} /> 我的小熊
             </h2>
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-2xl bg-white shadow-sm flex items-center justify-center p-2" style={{ border: `2px solid ${tier?.color || "#CD7F32"}20` }}>
+              <div className="relative w-20 h-20 rounded-2xl bg-white shadow-sm flex items-center justify-center p-2" style={{ border: `2px solid ${tier?.color || "#CD7F32"}20` }}>
                 <img
-                  src={BEAR_IMAGES[bear.bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly}
+                  src={bearStateImg}
                   alt={bear.bearName}
                   className="w-full h-full object-contain"
                 />
+                {/* Mood indicator */}
+                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-white shadow-sm text-[9px] whitespace-nowrap border">
+                  {moodInfo?.emoji} {moodInfo?.label}
+                </div>
+                {/* Rarity badge */}
+                {rarityConfig && (
+                  <div className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full text-[8px] font-bold text-white" style={{ background: rarityConfig.color }}>
+                    {rarityConfig.label}
+                  </div>
+                )}
               </div>
               <div className="flex-1">
                 <p className="font-black text-base" style={{ color: "oklch(0.30 0.06 55)" }}>{bear.bearName}</p>
@@ -267,6 +283,9 @@ export default function Profile() {
                     {tier?.rank || "青铜"}
                   </span>
                   <span className="text-xs text-muted-foreground">Lv.{bear.level}</span>
+                  {bearSkin && (
+                    <span className="text-[10px] text-muted-foreground">· {bearSkin.personality}</span>
+                  )}
                 </div>
                 {/* Experience bar */}
                 <div className="mt-2">
