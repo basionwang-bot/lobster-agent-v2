@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, bigint, json, boolean, decimal } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, bigint, json, boolean, decimal, date } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -11,7 +11,7 @@ export const users = mysqlTable("users", {
   name: text("name"),
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  role: mysqlEnum("role", ["user", "admin", "junior", "intermediate", "senior"]).default("junior").notNull(),
   /** Local auth: username for registration/login */
   username: varchar("username", { length: 64 }).unique(),
   /** Local auth: hashed password (bcrypt) */
@@ -779,3 +779,52 @@ export const directMessages = mysqlTable("direct_messages", {
 
 export type DirectMessage = typeof directMessages.$inferSelect;
 export type InsertDirectMessage = typeof directMessages.$inferInsert;
+
+
+// ==================== ROLE QUOTAS & DAILY USAGE ====================
+
+/**
+ * Role quotas table — defines daily usage limits for each user role.
+ * -1 means unlimited. 0 means disabled/not allowed.
+ */
+export const roleQuotas = mysqlTable("role_quotas", {
+  id: int("id").autoincrement().primaryKey(),
+  /** User role */
+  role: mysqlEnum("role", ["junior", "intermediate", "senior", "admin"]).notNull().unique(),
+  /** Daily classroom generation limit (-1 = unlimited) */
+  dailyClassroomLimit: int("dailyClassroomLimit").default(0).notNull(),
+  /** Daily exam analysis limit (-1 = unlimited) */
+  dailyExamLimit: int("dailyExamLimit").default(0).notNull(),
+  /** Daily chat message limit (-1 = unlimited) */
+  dailyChatLimit: int("dailyChatLimit").default(-1).notNull(),
+  /** Daily course generation limit (-1 = unlimited) */
+  dailyCourseLimit: int("dailyCourseLimit").default(0).notNull(),
+  /** Human-readable description */
+  description: varchar("description", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type RoleQuota = typeof roleQuotas.$inferSelect;
+export type InsertRoleQuota = typeof roleQuotas.$inferInsert;
+
+/**
+ * Daily usage records table — tracks per-user daily usage of rate-limited features.
+ * Uses UPSERT pattern: increment usageCount for existing (userId, usageDate, featureType).
+ */
+export const dailyUsageRecords = mysqlTable("daily_usage_records", {
+  id: int("id").autoincrement().primaryKey(),
+  /** User ID */
+  userId: int("userId").notNull(),
+  /** Date of usage (UTC) */
+  usageDate: date("usageDate").notNull(),
+  /** Feature type being tracked */
+  featureType: mysqlEnum("featureType", ["classroom", "exam", "chat", "course"]).notNull(),
+  /** Number of times used today */
+  usageCount: int("usageCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DailyUsageRecord = typeof dailyUsageRecords.$inferSelect;
+export type InsertDailyUsageRecord = typeof dailyUsageRecords.$inferInsert;

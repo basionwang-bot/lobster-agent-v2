@@ -67,8 +67,21 @@ function createUnauthContext(): TrpcContext {
 
 describe("voice.transcribe", () => {
   beforeEach(async () => {
-    vi.resetAllMocks();
-    // Re-setup TTS mock after reset
+    vi.clearAllMocks();
+    // Re-setup mocks after clear
+    const { storagePut } = await import("./storage");
+    (storagePut as ReturnType<typeof vi.fn>).mockResolvedValue({
+      key: "voice/1/test123.webm",
+      url: "https://storage.example.com/voice/1/test123.webm",
+    });
+    const { transcribeAudio } = await import("./_core/voiceTranscription");
+    (transcribeAudio as ReturnType<typeof vi.fn>).mockResolvedValue({
+      task: "transcribe",
+      language: "zh",
+      duration: 3.5,
+      text: "你好世界",
+      segments: [],
+    });
     const { textToSpeech } = await import("./_core/tts");
     (textToSpeech as ReturnType<typeof vi.fn>).mockResolvedValue({
       audioUrl: "https://api.minimax.chat/audio/test123.mp3",
@@ -194,8 +207,13 @@ describe("voice.transcribe", () => {
 
 describe("voice.tts", () => {
   beforeEach(async () => {
-    vi.resetAllMocks();
-    // Re-setup TTS mock after reset
+    vi.clearAllMocks();
+    // Re-setup mocks after clear
+    const { storagePut } = await import("./storage");
+    (storagePut as ReturnType<typeof vi.fn>).mockResolvedValue({
+      key: "voice/1/test123.mp3",
+      url: "https://storage.example.com/voice/1/test123.mp3",
+    });
     const { textToSpeech } = await import("./_core/tts");
     (textToSpeech as ReturnType<typeof vi.fn>).mockResolvedValue({
       audioUrl: "https://api.minimax.chat/audio/test123.mp3",
@@ -241,11 +259,11 @@ describe("voice.tts", () => {
     ).rejects.toThrow();
   });
 
-  it("should reject text exceeding 4096 characters", async () => {
+  it("should reject text exceeding 10000 characters", async () => {
     const ctx = createAuthContext();
     const caller = appRouter.createCaller(ctx);
 
-    const longText = "a".repeat(4097);
+    const longText = "a".repeat(10001);
 
     await expect(
       caller.voice.tts({

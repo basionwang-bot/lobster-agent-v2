@@ -33,6 +33,20 @@ export const classroomRouter = router({
       language: z.string().max(16).optional().default("zh-CN"),
     }))
     .mutation(async ({ ctx, input }) => {
+      // Check daily quota for classroom generation
+      const quotaCheck = await db.checkDailyQuota(ctx.user.id, ctx.user.role, "classroom");
+      if (!quotaCheck.allowed) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: quotaCheck.limit === 0
+            ? `您的账户等级暂无权限使用课堂功能，请联系管理员升级`
+            : `今日课堂生成次数已达上限（${quotaCheck.used}/${quotaCheck.limit}），明天再试吧`,
+        });
+      }
+
+      // Increment usage count
+      await db.incrementDailyUsage(ctx.user.id, "classroom");
+
       // Get user's bear for teacher personality
       const activeBear = await db.getBearByUserId(ctx.user.id);
 

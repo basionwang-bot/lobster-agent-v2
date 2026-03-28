@@ -1,0 +1,24 @@
+{
+  "query": "SELECT role, COUNT(*) as cnt FROM users GROUP BY role; SELECT * FROM role_quotas;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XBg1BfGdTzNV6N.ded88a4a5b51 --database 4byKXnSfmNJ8D24Qt3bNEe --execute SELECT role, COUNT(*) as cnt FROM users GROUP BY role; SELECT * FROM role_quotas;",
+  "rows": [
+    {
+      "role": "junior",
+      "cnt": "116"
+    },
+    {
+      "role": "admin",
+      "cnt": "2"
+    }
+  ],
+  "messages": [
+    "id\trole\tdailyClassroomLimit\tdailyExamLimit\tdailyChatLimit\tdailyCourseLimit\tdescription\tcreatedAt\tupdatedAt",
+    "1\tjunior\t1\t1\t20\t0\t初级用户：每日1次课堂生成、1次试卷诊断、20次聊天\t2026-03-28 06:34:30\t2026-03-28 06:34:30",
+    "2\tintermediate\t3\t3\t50\t1\t中级用户：每日3次课堂生成、3次试卷诊断、50次聊天、1次课程生成\t2026-03-28 06:34:30\t2026-03-28 06:34:30",
+    "3\tsenior\t10\t10\t-1\t5\t高级用户：每日10次课堂生成、10次试卷诊断、无限聊天、5次课程生成\t2026-03-28 06:34:30\t2026-03-28 06:34:30",
+    "4\tadmin\t-1\t-1\t-1\t-1\t管理员：无限制\t2026-03-28 06:34:30\t2026-03-28 06:34:30"
+  ],
+  "stdout": "role\tcnt\njunior\t116\nadmin\t2\nid\trole\tdailyClassroomLimit\tdailyExamLimit\tdailyChatLimit\tdailyCourseLimit\tdescription\tcreatedAt\tupdatedAt\n1\tjunior\t1\t1\t20\t0\t初级用户：每日1次课堂生成、1次试卷诊断、20次聊天\t2026-03-28 06:34:30\t2026-03-28 06:34:30\n2\tintermediate\t3\t3\t50\t1\t中级用户：每日3次课堂生成、3次试卷诊断、50次聊天、1次课程生成\t2026-03-28 06:34:30\t2026-03-28 06:34:30\n3\tsenior\t10\t10\t-1\t5\t高级用户：每日10次课堂生成、10次试卷诊断、无限聊天、5次课程生成\t2026-03-28 06:34:30\t2026-03-28 06:34:30\n4\tadmin\t-1\t-1\t-1\t-1\t管理员：无限制\t2026-03-28 06:34:30\t2026-03-28 06:34:30\n",
+  "stderr": "",
+  "execution_time_ms": 1847
+}

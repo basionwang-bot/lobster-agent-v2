@@ -37,7 +37,7 @@ vi.mock("./db", () => ({
         name: data.name || null,
         email: null,
         loginMethod: data.loginMethod || "local",
-        role: data.role || "user",
+        role: data.role || "junior",
         classId: data.classId || null,
         passwordHash: data.passwordHash || null,
         createdAt: new Date(),
@@ -60,9 +60,9 @@ vi.mock("./db", () => ({
   }),
   getAllClasses: vi.fn(async () => mockClasses),
   getStudentsByClassId: vi.fn(async (classId: number) => {
-    return mockUsers.filter((u) => u.classId === classId && u.role === "user");
+    return mockUsers.filter((u) => u.classId === classId && u.role !== "admin");
   }),
-  getAllStudents: vi.fn(async () => mockUsers.filter((u) => u.role === "user")),
+  getAllStudents: vi.fn(async () => mockUsers.filter((u) => u.role !== "admin")),
   createBear: vi.fn(async (data: any) => {
     const bear = {
       id: autoId.bear++,
@@ -221,7 +221,7 @@ vi.mock("./db", () => ({
       }));
   }),
   getClassAnalytics: vi.fn(async (classId: number) => {
-    const students = mockUsers.filter((u) => u.classId === classId && u.role === "user");
+    const students = mockUsers.filter((u) => u.classId === classId && u.role !== "admin");
     if (students.length === 0) {
       return {
         studentCount: 0, bearCount: 0, totalConversations: 0, totalMessages: 0,
@@ -274,7 +274,7 @@ vi.mock("./db", () => ({
   getAllClassesAnalytics: vi.fn(async () => {
     const result = [];
     for (const cls of mockClasses) {
-      const students = mockUsers.filter((u) => u.classId === cls.id && u.role === "user");
+      const students = mockUsers.filter((u) => u.classId === cls.id && u.role !== "admin");
       let totalExp = 0, bearCount = 0, totalConvs = 0, totalKps = 0, activeCount = 0, totalLearningMinutes = 0;
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
       for (const s of students) {
@@ -401,6 +401,28 @@ vi.mock("./db", () => ({
   getLearningPathNodeById: vi.fn(async (id: number) => null as any),
   getExamAnalysisByShareToken: vi.fn(async (token: string) => null as any),
   setExamShareToken: vi.fn(async () => {}),
+  // Role management & daily quota
+  checkDailyQuota: vi.fn(async () => ({ allowed: true, used: 0, limit: 10, remaining: 10 })),
+  incrementDailyUsage: vi.fn(async () => 1),
+  updateUserRole: vi.fn(async () => {}),
+  getAllRoleQuotas: vi.fn(async () => [
+    { role: "junior", dailyClassroomLimit: 3, dailyExamLimit: 2, dailyChatLimit: 20, dailyCourseLimit: 1, description: "初级用户" },
+    { role: "intermediate", dailyClassroomLimit: 10, dailyExamLimit: 5, dailyChatLimit: 50, dailyCourseLimit: 5, description: "中级用户" },
+    { role: "senior", dailyClassroomLimit: -1, dailyExamLimit: -1, dailyChatLimit: -1, dailyCourseLimit: -1, description: "高级用户" },
+    { role: "admin", dailyClassroomLimit: -1, dailyExamLimit: -1, dailyChatLimit: -1, dailyCourseLimit: -1, description: "管理员" },
+  ]),
+  getRoleQuota: vi.fn(async (role: string) => {
+    const quotas: Record<string, any> = {
+      junior: { role: "junior", dailyClassroomLimit: 3, dailyExamLimit: 2, dailyChatLimit: 20, dailyCourseLimit: 1 },
+      intermediate: { role: "intermediate", dailyClassroomLimit: 10, dailyExamLimit: 5, dailyChatLimit: 50, dailyCourseLimit: 5 },
+      senior: { role: "senior", dailyClassroomLimit: -1, dailyExamLimit: -1, dailyChatLimit: -1, dailyCourseLimit: -1 },
+      admin: { role: "admin", dailyClassroomLimit: -1, dailyExamLimit: -1, dailyChatLimit: -1, dailyCourseLimit: -1 },
+    };
+    return quotas[role] || null;
+  }),
+  updateRoleQuota: vi.fn(async () => {}),
+  getDailyUsageCount: vi.fn(async () => 0),
+  getUserDailyUsageSummary: vi.fn(async () => ({})),
 }));
 
 // Mock sdk.createSessionToken

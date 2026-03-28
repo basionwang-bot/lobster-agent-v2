@@ -363,3 +363,18 @@
 
 - [x] Bug: MiniMax TTS API error — 根因：代码使用 api.minimax.io（国际版端点）但 API Key 是中国版。修复：改为 api.minimax.chat（中国版端点），添加详细日志
 - [x] Bug: `<think>` 标签未识别 — 根因：通义千问 qwen-plus 模型返回 `<think>` 推理标签。修复：三层过滤（1. 服务端流式输出过滤 think 块，2. ChatMarkdown 组件渲染前过滤，3. TTSButton/tts.ts 语音合成前过滤）。172 个测试全部通过
+
+## 用户角色分级系统与每日使用限制
+
+- [x] 数据库：扩展用户角色枚举（junior/intermediate/senior/admin）
+- [x] 数据库：创建角色配置表 role_quotas（每个角色的每日课程生成、试卷诊断、聊天、课堂限制）
+- [x] 数据库：创建每日使用记录表 daily_usage_records（UPSERT 记录用户每天的功能使用次数）
+- [x] 后端：实现角色管理 API（updateUserRole、batchUpdateUserRole、getRoleQuotas、updateRoleQuota）
+- [x] 后端：实现每日使用次数检查 checkDailyQuota（支持 -1 无限制、0 禁用、正数限额）
+- [x] 后端：课堂模块 classroom.create 接入使用次数限制
+- [x] 后端：诊断模块 exam.create 接入使用次数限制
+- [x] 前端：管理员界面 - 用户管理优化（显示角色标签、支持单个/批量修改角色）
+- [x] 前端：管理员界面 - 新增「角色配额」Tab（设置每个角色的各功能限额）
+- [x] 前端：用户端 usageRouter.myQuota 查询剩余使用次数
+- [x] 后端：达到限额时返回友好错误信息（含已用/限额/剩余次数）
+- [x] 编写 35 个角色配额测试，全部 219 个测试通过

@@ -62,7 +62,7 @@ const authRouter = router({
         passwordHash,
         name: input.username,
         classId: cls.id,
-        role: "user",
+        role: "junior",
         loginMethod: "local",
         lastSignedIn: new Date(),
       });
@@ -341,6 +341,7 @@ const adminRouter = router({
         id: s.id,
         username: s.username,
         name: s.name,
+        role: s.role,
         className: cls?.name || "未分班",
         createdAt: s.createdAt,
         lastSignedIn: s.lastSignedIn,
@@ -383,6 +384,53 @@ const adminRouter = router({
         console.error("[Admin] Error deleting user:", error);
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "删除用户失败" });
       }
+    }),
+
+  /** Update a user's role */
+  updateUserRole: adminProcedure
+    .input(z.object({
+      userId: z.number().int().positive(),
+      role: z.enum(["junior", "intermediate", "senior", "admin"]),
+    }))
+    .mutation(async ({ input }) => {
+      const user = await db.getUserById(input.userId);
+      if (!user) throw new TRPCError({ code: "NOT_FOUND", message: "用户不存在" });
+      await db.updateUserRole(input.userId, input.role);
+      return { success: true, userId: input.userId, role: input.role };
+    }),
+
+  /** Batch update multiple users' roles */
+  batchUpdateUserRole: adminProcedure
+    .input(z.object({
+      userIds: z.array(z.number().int().positive()).min(1),
+      role: z.enum(["junior", "intermediate", "senior", "admin"]),
+    }))
+    .mutation(async ({ input }) => {
+      for (const userId of input.userIds) {
+        await db.updateUserRole(userId, input.role);
+      }
+      return { success: true, count: input.userIds.length, role: input.role };
+    }),
+
+  /** Get all role quotas */
+  getRoleQuotas: adminProcedure.query(async () => {
+    return db.getAllRoleQuotas();
+  }),
+
+  /** Update a role's quota */
+  updateRoleQuota: adminProcedure
+    .input(z.object({
+      role: z.enum(["junior", "intermediate", "senior", "admin"]),
+      dailyClassroomLimit: z.number().int().min(-1).optional(),
+      dailyExamLimit: z.number().int().min(-1).optional(),
+      dailyChatLimit: z.number().int().min(-1).optional(),
+      dailyCourseLimit: z.number().int().min(-1).optional(),
+      description: z.string().max(256).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const { role, ...data } = input;
+      await db.updateRoleQuota(role, data);
+      return { success: true };
     }),
 });
 
@@ -1311,6 +1359,20 @@ const examRouter = router({
       })).min(1).max(10),
     }))
     .mutation(async ({ ctx, input }) => {
+      // Check daily quota for exam analysis
+      const quotaCheck = await db.checkDailyQuota(ctx.user.id, ctx.user.role, "exam");
+      if (!quotaCheck.allowed) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: quotaCheck.limit === 0
+            ? `您的账户等级暂无权限使用试卷诊断功能，请联系管理员升级`
+            : `今日试卷诊断次数已达上限（${quotaCheck.used}/${quotaCheck.limit}），明天再试吧`,
+        });
+      }
+
+      // Increment usage count
+      await db.incrementDailyUsage(ctx.user.id, "exam");
+
       // 1. Upload images to S3
       const imageUrls: string[] = [];
       for (const img of input.imageDataList) {

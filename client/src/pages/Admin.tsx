@@ -49,7 +49,15 @@ const SUBJECT_COLORS: Record<string, string> = {
 
 const PIE_COLORS = ["#E74C3C", "#3498DB", "#2ECC71", "#9B59B6", "#F39C12", "#1ABC9C", "#E67E22", "#16A085", "#8E44AD", "#2C3E50"];
 
-type AdminTab = "manage" | "analytics" | "materials" | "aiconfig" | "usage";
+type AdminTab = "manage" | "analytics" | "materials" | "aiconfig" | "usage" | "roles";
+
+const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
+  junior: { label: "初级", color: "oklch(0.50 0.12 85)", bgColor: "oklch(0.50 0.12 85 / 0.12)" },
+  intermediate: { label: "中级", color: "oklch(0.50 0.14 250)", bgColor: "oklch(0.50 0.14 250 / 0.12)" },
+  senior: { label: "高级", color: "oklch(0.50 0.15 155)", bgColor: "oklch(0.50 0.15 155 / 0.12)" },
+  admin: { label: "管理员", color: "oklch(0.50 0.15 15)", bgColor: "oklch(0.50 0.15 15 / 0.12)" },
+  user: { label: "普通用户", color: "oklch(0.50 0.05 55)", bgColor: "oklch(0.50 0.05 55 / 0.12)" },
+};
 
 export default function Admin() {
   const [, navigate] = useLocation();
@@ -73,6 +81,12 @@ export default function Admin() {
   const [generatingChapters, setGeneratingChapters] = useState(false);
   const [generatingPages, setGeneratingPages] = useState(false);
   const [viewingCourseId, setViewingCourseId] = useState<number | null>(null);
+
+  // Role management state
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<number>>(new Set());
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [editingQuotaRole, setEditingQuotaRole] = useState<string | null>(null);
+  const [quotaForm, setQuotaForm] = useState({ dailyClassroomLimit: 0, dailyExamLimit: 0, dailyChatLimit: 0, dailyCourseLimit: 0 });
 
   // Redirect non-admin users
   useEffect(() => {
@@ -146,6 +160,37 @@ export default function Admin() {
       if (expandedClass) classStudentsQuery.refetch();
     },
     onError: (err) => toast.error(err.message || "操作失败"),
+  });
+
+  const updateUserRoleMutation = trpc.admin.updateUserRole.useMutation({
+    onSuccess: (data) => {
+      toast.success(`用户角色已更新为 ${ROLE_CONFIG[data.role]?.label || data.role}`);
+      studentsQuery.refetch();
+    },
+    onError: (err) => toast.error(err.message || "角色更新失败"),
+  });
+
+  const batchUpdateRoleMutation = trpc.admin.batchUpdateUserRole.useMutation({
+    onSuccess: (data) => {
+      toast.success(`已批量更新 ${data.count} 个用户的角色为 ${ROLE_CONFIG[data.role]?.label || data.role}`);
+      setSelectedStudentIds(new Set());
+      studentsQuery.refetch();
+    },
+    onError: (err) => toast.error(err.message || "批量更新失败"),
+  });
+
+  // Role quota queries and mutations
+  const roleQuotasQuery = trpc.admin.getRoleQuotas.useQuery(undefined, {
+    enabled: isAdmin && activeTab === "roles",
+  });
+
+  const updateQuotaMutation = trpc.admin.updateRoleQuota.useMutation({
+    onSuccess: () => {
+      toast.success("角色配额已更新");
+      setEditingQuotaRole(null);
+      roleQuotasQuery.refetch();
+    },
+    onError: (err) => toast.error(err.message || "更新失败"),
   });
 
   // Material mutations
@@ -458,6 +503,17 @@ export default function Admin() {
           >
             <Activity className="w-4 h-4" /> 用量监控
           </button>
+          <button
+            onClick={() => setActiveTab("roles")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+              activeTab === "roles"
+                ? "text-white shadow-lg"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+            }`}
+            style={activeTab === "roles" ? { background: "oklch(0.50 0.14 250)" } : {}}
+          >
+            <Shield className="w-4 h-4" /> 角色管理
+          </button>
         </div>
 
         {/* ===================== MANAGE TAB ===================== */}
@@ -619,6 +675,7 @@ export default function Admin() {
                         <tr className="text-left text-xs text-muted-foreground bg-[oklch(0.52_0.09_55/0.03)]">
                           <th className="p-3">学生</th>
                           <th className="p-3">班级</th>
+                          <th className="p-3">角色</th>
                           <th className="p-3">小熊</th>
                           <th className="p-3">段位</th>
                           <th className="p-3">经验值</th>
@@ -633,7 +690,23 @@ export default function Admin() {
                           return (
                             <tr key={student.id} className="border-t border-[oklch(0.52_0.09_55/0.06)] hover:bg-[oklch(0.52_0.09_55/0.02)] transition">
                               <td className="p-3 font-medium" style={{ color: "oklch(0.30 0.06 55)" }}>{student.name || student.username}</td>
-                              <td className="p-3 text-xs text-muted-foreground">{student.className}</td>
+                              <td className="p-3 text-xs text-muted-foreground">{(student as any).className}</td>
+                              <td className="p-3">
+                                <select
+                                  value={(student as any).role || "junior"}
+                                  onChange={(e) => updateUserRoleMutation.mutate({ userId: student.id, role: e.target.value as any })}
+                                  className="text-[11px] font-bold px-2 py-1 rounded-lg border-0 cursor-pointer"
+                                  style={{
+                                    background: ROLE_CONFIG[(student as any).role]?.bgColor || ROLE_CONFIG.junior.bgColor,
+                                    color: ROLE_CONFIG[(student as any).role]?.color || ROLE_CONFIG.junior.color,
+                                  }}
+                                >
+                                  <option value="junior">初级</option>
+                                  <option value="intermediate">中级</option>
+                                  <option value="senior">高级</option>
+                                  <option value="admin">管理员</option>
+                                </select>
+                              </td>
                               <td className="p-3 text-xs">{student.bear ? student.bear.bearName : <span className="text-muted-foreground">未领养</span>}</td>
                               <td className="p-3">{tier ? <span className="px-2 py-0.5 rounded text-[10px] font-bold" style={{ background: tier.bgColor, color: tier.color }}>{tier.rank}</span> : <span className="text-xs text-muted-foreground">-</span>}</td>
                               <td className="p-3 text-xs font-mono">{student.bear ? student.bear.experience : "-"}</td>
@@ -1274,6 +1347,233 @@ export default function Admin() {
         {activeTab === "usage" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} key="usage">
             <ApiUsagePanel />
+          </motion.div>
+        )}
+
+        {/* ===================== ROLES TAB ===================== */}
+        {activeTab === "roles" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} key="roles" className="space-y-8">
+            {/* Role Quota Configuration */}
+            <div>
+              <h2 className="font-bold text-lg mb-4 flex items-center gap-2" style={{ color: "oklch(0.30 0.06 55)" }}>
+                <Shield className="w-5 h-5" style={{ color: "oklch(0.50 0.14 250)" }} /> 角色配额设置
+              </h2>
+              <p className="text-sm text-muted-foreground mb-4">设置每个角色每日可使用各功能的次数上限。-1 表示无限制，0 表示禁用。</p>
+              {roleQuotasQuery.isLoading ? (
+                <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" style={{ color: "oklch(0.50 0.14 250)" }} /></div>
+              ) : roleQuotasQuery.data && roleQuotasQuery.data.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {roleQuotasQuery.data.map((q: any) => {
+                    const rc = ROLE_CONFIG[q.role] || ROLE_CONFIG.junior;
+                    const isEditing = editingQuotaRole === q.role;
+                    return (
+                      <div key={q.role} className="bear-card p-5">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-2">
+                            <span className="px-3 py-1 rounded-lg text-xs font-bold" style={{ background: rc.bgColor, color: rc.color }}>
+                              {rc.label}
+                            </span>
+                            <span className="text-xs text-muted-foreground">{q.description}</span>
+                          </div>
+                          {!isEditing ? (
+                            <button
+                              onClick={() => {
+                                setEditingQuotaRole(q.role);
+                                setQuotaForm({
+                                  dailyClassroomLimit: q.dailyClassroomLimit,
+                                  dailyExamLimit: q.dailyExamLimit,
+                                  dailyChatLimit: q.dailyChatLimit,
+                                  dailyCourseLimit: q.dailyCourseLimit,
+                                });
+                              }}
+                              className="p-1.5 rounded-lg hover:bg-muted transition"
+                              title="编辑配额"
+                            >
+                              <Pencil className="w-4 h-4 text-muted-foreground" />
+                            </button>
+                          ) : (
+                            <div className="flex gap-1">
+                              <button
+                                onClick={() => updateQuotaMutation.mutate({ role: q.role as any, ...quotaForm })}
+                                disabled={updateQuotaMutation.isPending}
+                                className="p-1.5 rounded-lg hover:bg-green-50 transition text-green-600"
+                                title="保存"
+                              >
+                                {updateQuotaMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                              </button>
+                              <button
+                                onClick={() => setEditingQuotaRole(null)}
+                                className="p-1.5 rounded-lg hover:bg-red-50 transition text-red-500"
+                                title="取消"
+                              >
+                                <Ban className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          {[
+                            { key: "dailyClassroomLimit", label: "课堂生成", icon: GraduationCap },
+                            { key: "dailyExamLimit", label: "试卷诊断", icon: FileText },
+                            { key: "dailyChatLimit", label: "AI 聊天", icon: MessageCircle },
+                            { key: "dailyCourseLimit", label: "课程生成", icon: BookOpen },
+                          ].map(({ key, label, icon: Icon }) => {
+                            const val = isEditing ? (quotaForm as any)[key] : (q as any)[key];
+                            return (
+                              <div key={key} className="p-3 rounded-xl bg-muted/50">
+                                <div className="flex items-center gap-1.5 mb-1">
+                                  <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+                                  <span className="text-[11px] text-muted-foreground">{label}</span>
+                                </div>
+                                {isEditing ? (
+                                  <input
+                                    type="number"
+                                    min={-1}
+                                    value={(quotaForm as any)[key]}
+                                    onChange={(e) => setQuotaForm(prev => ({ ...prev, [key]: parseInt(e.target.value) || 0 }))}
+                                    className="w-full text-sm font-bold bg-background rounded-lg px-2 py-1 border border-border"
+                                  />
+                                ) : (
+                                  <div className="text-lg font-black" style={{ color: rc.color }}>
+                                    {val === -1 ? "∞" : val}
+                                    <span className="text-[10px] text-muted-foreground font-normal ml-1">次/日</span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="bear-card p-10 text-center"><p className="text-muted-foreground">暂无角色配额数据</p></div>
+              )}
+            </div>
+
+            {/* Batch Role Management */}
+            <div>
+              <h2 className="font-bold text-lg mb-4 flex items-center gap-2" style={{ color: "oklch(0.30 0.06 55)" }}>
+                <Users className="w-5 h-5" style={{ color: "oklch(0.50 0.14 250)" }} /> 批量角色管理
+              </h2>
+              <div className="flex items-center gap-3 mb-4">
+                <span className="text-sm text-muted-foreground">筛选角色：</span>
+                {["all", "junior", "intermediate", "senior"].map(r => (
+                  <button
+                    key={r}
+                    onClick={() => { setRoleFilter(r); setSelectedStudentIds(new Set()); }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      roleFilter === r ? "text-white shadow" : "bg-muted text-muted-foreground hover:bg-muted/80"
+                    }`}
+                    style={roleFilter === r ? { background: r === "all" ? "oklch(0.52 0.09 55)" : (ROLE_CONFIG[r]?.color || "oklch(0.52 0.09 55)") } : {}}
+                  >
+                    {r === "all" ? "全部" : (ROLE_CONFIG[r]?.label || r)}
+                  </button>
+                ))}
+                {selectedStudentIds.size > 0 && (
+                  <div className="flex items-center gap-2 ml-auto">
+                    <span className="text-xs text-muted-foreground">已选 {selectedStudentIds.size} 人，批量设为：</span>
+                    {["junior", "intermediate", "senior"].map(r => (
+                      <button
+                        key={r}
+                        onClick={() => batchUpdateRoleMutation.mutate({ userIds: Array.from(selectedStudentIds), role: r as any })}
+                        disabled={batchUpdateRoleMutation.isPending}
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-80"
+                        style={{ background: ROLE_CONFIG[r]?.bgColor, color: ROLE_CONFIG[r]?.color }}
+                      >
+                        {ROLE_CONFIG[r]?.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {studentsQuery.isLoading ? (
+                <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" style={{ color: "oklch(0.50 0.14 250)" }} /></div>
+              ) : studentsQuery.data && studentsQuery.data.length > 0 ? (
+                <div className="bear-card overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-left text-xs text-muted-foreground bg-[oklch(0.52_0.09_55/0.03)]">
+                          <th className="p-3 w-10">
+                            <input
+                              type="checkbox"
+                              checked={studentsQuery.data.filter((s: any) => roleFilter === "all" || s.role === roleFilter).every((s: any) => selectedStudentIds.has(s.id))}
+                              onChange={(e) => {
+                                const filtered = studentsQuery.data!.filter((s: any) => roleFilter === "all" || s.role === roleFilter);
+                                if (e.target.checked) {
+                                  setSelectedStudentIds(new Set(filtered.map((s: any) => s.id)));
+                                } else {
+                                  setSelectedStudentIds(new Set());
+                                }
+                              }}
+                              className="rounded"
+                            />
+                          </th>
+                          <th className="p-3">学生</th>
+                          <th className="p-3">班级</th>
+                          <th className="p-3">当前角色</th>
+                          <th className="p-3">最后登录</th>
+                          <th className="p-3">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {studentsQuery.data
+                          .filter((s: any) => roleFilter === "all" || s.role === roleFilter)
+                          .map((student: any) => (
+                            <tr key={student.id} className="border-t border-[oklch(0.52_0.09_55/0.06)] hover:bg-[oklch(0.52_0.09_55/0.02)] transition">
+                              <td className="p-3">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedStudentIds.has(student.id)}
+                                  onChange={(e) => {
+                                    const next = new Set(selectedStudentIds);
+                                    if (e.target.checked) next.add(student.id);
+                                    else next.delete(student.id);
+                                    setSelectedStudentIds(next);
+                                  }}
+                                  className="rounded"
+                                />
+                              </td>
+                              <td className="p-3 font-medium" style={{ color: "oklch(0.30 0.06 55)" }}>{student.name || student.username}</td>
+                              <td className="p-3 text-xs text-muted-foreground">{student.className}</td>
+                              <td className="p-3">
+                                <select
+                                  value={student.role || "junior"}
+                                  onChange={(e) => updateUserRoleMutation.mutate({ userId: student.id, role: e.target.value as any })}
+                                  className="text-[11px] font-bold px-2 py-1 rounded-lg border-0 cursor-pointer"
+                                  style={{
+                                    background: ROLE_CONFIG[student.role]?.bgColor || ROLE_CONFIG.junior.bgColor,
+                                    color: ROLE_CONFIG[student.role]?.color || ROLE_CONFIG.junior.color,
+                                  }}
+                                >
+                                  <option value="junior">初级</option>
+                                  <option value="intermediate">中级</option>
+                                  <option value="senior">高级</option>
+                                  <option value="admin">管理员</option>
+                                </select>
+                              </td>
+                              <td className="p-3 text-xs text-muted-foreground">{student.lastSignedIn ? new Date(student.lastSignedIn).toLocaleDateString("zh-CN") : "-"}</td>
+                              <td className="p-3">
+                                <button
+                                  onClick={() => handleDeleteUser(student.id, student.name || student.username || "学生")}
+                                  className="p-1.5 rounded text-xs text-red-600 hover:bg-red-50 transition"
+                                  title="删除用户"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <div className="bear-card p-10 text-center"><p className="text-muted-foreground">暂无学生</p></div>
+              )}
+            </div>
           </motion.div>
         )}
       </div>

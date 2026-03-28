@@ -2,8 +2,9 @@
  * API Usage Monitoring Router — admin-only endpoints for viewing usage stats
  */
 import { z } from "zod";
-import { adminProcedure } from "./_core/trpc";
+import { adminProcedure, protectedProcedure } from "./_core/trpc";
 import { router } from "./_core/trpc";
+import * as db from "./db";
 import {
   getUsageStats,
   getUsageByProvider,
@@ -69,6 +70,36 @@ export const usageRouter = router({
       const endDate = input?.endDate ? new Date(input.endDate) : undefined;
       return getUsageByCaller(startDate, endDate);
     }),
+
+  /** Get current user's daily quota status (user-facing) */
+  myQuota: protectedProcedure.query(async ({ ctx }) => {
+    const role = ctx.user.role;
+    const quota = await db.getRoleQuota(role);
+    const usage = await db.getUserDailyUsageSummary(ctx.user.id);
+
+    const features = ["classroom", "exam", "chat", "course"] as const;
+    const result: Record<string, { used: number; limit: number; remaining: number }> = {};
+
+    for (const feat of features) {
+      let limit = 0;
+      if (quota) {
+        switch (feat) {
+          case "classroom": limit = quota.dailyClassroomLimit; break;
+          case "exam": limit = quota.dailyExamLimit; break;
+          case "chat": limit = quota.dailyChatLimit; break;
+          case "course": limit = quota.dailyCourseLimit; break;
+        }
+      }
+      const used = usage[feat] || 0;
+      result[feat] = {
+        used,
+        limit,
+        remaining: limit === -1 ? -1 : Math.max(0, limit - used),
+      };
+    }
+
+    return { role, quotas: result };
+  }),
 
   /** Get recent logs (paginated) */
   recentLogs: adminProcedure

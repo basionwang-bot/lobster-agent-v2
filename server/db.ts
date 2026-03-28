@@ -1,6 +1,6 @@
-import { eq, desc, and, sql } from "drizzle-orm";
+import { eq, desc, and, sql, not } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage } from "../drizzle/schema";
+import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, roleQuotas, dailyUsageRecords, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage, type RoleQuota, type InsertRoleQuota, type DailyUsageRecord } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -127,13 +127,14 @@ export async function updateUserChatDisabled(userId: number, disabled: boolean) 
 export async function getAllStudents() {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(users).where(eq(users.role, "user"));
+  return db.select().from(users).where(not(eq(users.role, "admin")));
 }
 
+/** Get all students in a specific class */
 export async function getStudentsByClassId(classId: number) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(users).where(and(eq(users.role, "user"), eq(users.classId, classId)));
+  return db.select().from(users).where(and(not(eq(users.role, "admin")), eq(users.classId, classId)));
 }
 
 // ==================== CLASS QUERIES ====================
@@ -524,7 +525,7 @@ export async function getClassAnalytics(classId: number) {
   if (!db) return null;
 
   const students = await db.select().from(users)
-    .where(and(eq(users.role, "user"), eq(users.classId, classId)));
+    .where(and(not(eq(users.role, "admin")), eq(users.classId, classId)));
 
   if (students.length === 0) {
     return {
@@ -637,7 +638,7 @@ export async function getAllClassesAnalytics() {
 
   for (const cls of allClasses) {
     const students = await db.select().from(users)
-      .where(and(eq(users.role, "user"), eq(users.classId, cls.id)));
+      .where(and(not(eq(users.role, "admin")), eq(users.classId, cls.id)));
     
     let totalExp = 0;
     let bearCount = 0;
@@ -1761,4 +1762,136 @@ export async function searchUsers(query: string, currentUserId: number, limit: n
       )
     )
     .limit(limit);
+}
+
+
+// ==================== ROLE QUOTAS & DAILY USAGE ====================
+
+/** Get all role quotas */
+export async function getAllRoleQuotas(): Promise<RoleQuota[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(roleQuotas);
+}
+
+/** Get quota for a specific role */
+export async function getRoleQuota(role: string): Promise<RoleQuota | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(roleQuotas).where(eq(roleQuotas.role, role as any));
+  return rows[0] ?? null;
+}
+
+/** Update quota for a specific role */
+export async function updateRoleQuota(
+  role: string,
+  data: {
+    dailyClassroomLimit?: number;
+    dailyExamLimit?: number;
+    dailyChatLimit?: number;
+    dailyCourseLimit?: number;
+    description?: string;
+  }
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(roleQuotas).set(data).where(eq(roleQuotas.role, role as any));
+}
+
+/** Get today's usage count for a user and feature type */
+export async function getDailyUsageCount(
+  userId: number,
+  featureType: "classroom" | "exam" | "chat" | "course"
+): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+  const rows = await db.select().from(dailyUsageRecords)
+    .where(and(
+      eq(dailyUsageRecords.userId, userId),
+      sql`${dailyUsageRecords.usageDate} = ${today}`,
+      eq(dailyUsageRecords.featureType, featureType)
+    ));
+  return rows[0]?.usageCount ?? 0;
+}
+
+/** Increment daily usage count for a user and feature type (UPSERT) */
+export async function incrementDailyUsage(
+  userId: number,
+  featureType: "classroom" | "exam" | "chat" | "course"
+): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const today = new Date().toISOString().split("T")[0];
+  
+  // Use raw SQL for UPSERT with ON DUPLICATE KEY UPDATE
+  await db.execute(sql`
+    INSERT INTO daily_usage_records (userId, usageDate, featureType, usageCount)
+    VALUES (${userId}, ${today}, ${featureType}, 1)
+    ON DUPLICATE KEY UPDATE usageCount = usageCount + 1, updatedAt = CURRENT_TIMESTAMP
+  `);
+  
+  // Return the new count
+  return getDailyUsageCount(userId, featureType);
+}
+
+/** Check if a user can use a feature (returns { allowed, used, limit, remaining }) */
+export async function checkDailyQuota(
+  userId: number,
+  userRole: string,
+  featureType: "classroom" | "exam" | "chat" | "course"
+): Promise<{ allowed: boolean; used: number; limit: number; remaining: number }> {
+  const quota = await getRoleQuota(userRole);
+  if (!quota) {
+    // No quota config found, default to deny
+    return { allowed: false, used: 0, limit: 0, remaining: 0 };
+  }
+
+  let limit: number;
+  switch (featureType) {
+    case "classroom": limit = quota.dailyClassroomLimit; break;
+    case "exam": limit = quota.dailyExamLimit; break;
+    case "chat": limit = quota.dailyChatLimit; break;
+    case "course": limit = quota.dailyCourseLimit; break;
+    default: limit = 0;
+  }
+
+  // -1 means unlimited
+  if (limit === -1) {
+    const used = await getDailyUsageCount(userId, featureType);
+    return { allowed: true, used, limit: -1, remaining: -1 };
+  }
+
+  // 0 means disabled
+  if (limit === 0) {
+    return { allowed: false, used: 0, limit: 0, remaining: 0 };
+  }
+
+  const used = await getDailyUsageCount(userId, featureType);
+  const remaining = Math.max(0, limit - used);
+  return { allowed: used < limit, used, limit, remaining };
+}
+
+/** Update a user's role */
+export async function updateUserRole(userId: number, role: string): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(users).set({ role: role as any }).where(eq(users.id, userId));
+}
+
+/** Get all daily usage records for a specific user today */
+export async function getUserDailyUsageSummary(userId: number): Promise<Record<string, number>> {
+  const db = await getDb();
+  if (!db) return {};
+  const today = new Date().toISOString().split("T")[0];
+  const rows = await db.select().from(dailyUsageRecords)
+    .where(and(
+      eq(dailyUsageRecords.userId, userId),
+      sql`${dailyUsageRecords.usageDate} = ${today}`
+    ));
+  const summary: Record<string, number> = {};
+  for (const row of rows) {
+    summary[row.featureType] = row.usageCount;
+  }
+  return summary;
 }
