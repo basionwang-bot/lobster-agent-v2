@@ -481,3 +481,9 @@
 - [x] 分析BearStatus页面当前图片映射逻辑
 - [x] 修复为根据用户小熊类型显示对应状态形象
 - [x] 编写测试并保存 checkpoint
+
+## Bug修复：聊天页面两个错误
+
+- [x] 分析API Mutation返回HTML而非JSON的原因（sandbox休眠时502代理错误，非代码问题）
+- [x] 修复think标签在浏览器中未被正确处理（后端改进流式过滤+前端双重清理）
+- [x] 编写测试并保存 checkpoint

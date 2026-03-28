@@ -6,6 +6,7 @@
  * - 代码块语法高亮
  * - 表格、列表等 GFM 支持
  * - 针对聊天气泡的紧凑排版
+ * - 自动过滤 LLM 推理标签 (<think>...</think>)
  */
 import { useMemo } from "react";
 import { Streamdown, defaultRehypePlugins, defaultRemarkPlugins } from "streamdown";
@@ -21,6 +22,21 @@ const chatRemarkPlugins = [
 // Keep the default rehype plugins (includes rehype-katex)
 const chatRehypePlugins = Object.values(defaultRehypePlugins) as any;
 
+/**
+ * Strip <think>...</think> blocks from LLM output.
+ * Handles:
+ * - Complete blocks: <think>reasoning content</think>
+ * - Incomplete blocks during streaming: <think>partial reasoning...
+ * - Nested or multiline think blocks
+ */
+function stripThinkTags(content: string): string {
+  // Remove complete <think>...</think> blocks (including multiline)
+  let cleaned = content.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  // Remove incomplete <think> block at the end (during streaming)
+  cleaned = cleaned.replace(/<think>[\s\S]*$/gi, "");
+  return cleaned.trim();
+}
+
 interface ChatMarkdownProps {
   children: string;
   className?: string;
@@ -31,6 +47,14 @@ export default function ChatMarkdown({ children, className, isStreaming }: ChatM
   const stableRemarkPlugins = useMemo(() => chatRemarkPlugins, []);
   const stableRehypePlugins = useMemo(() => chatRehypePlugins, []);
 
+  // Always strip think tags from content before rendering
+  const cleanedContent = useMemo(() => stripThinkTags(children), [children]);
+
+  // Don't render if content is empty after stripping
+  if (!cleanedContent) {
+    return null;
+  }
+
   return (
     <div className={`chat-markdown ${className || ""}`}>
       <Streamdown
@@ -38,7 +62,7 @@ export default function ChatMarkdown({ children, className, isStreaming }: ChatM
         rehypePlugins={stableRehypePlugins}
         isAnimating={isStreaming}
       >
-        {children}
+        {cleanedContent}
       </Streamdown>
     </div>
   );

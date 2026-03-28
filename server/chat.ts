@@ -222,6 +222,8 @@ export async function streamChat(
     let buffer = "";
     // Track <think> block state to filter reasoning tokens from LLM output
     let insideThinkBlock = false;
+    // Buffer for accumulating content to handle partial tag boundaries
+    let thinkFilterBuffer = "";
 
     while (true) {
       const { done, value } = await reader.read();
@@ -243,40 +245,76 @@ export async function streamChat(
           if (content) {
             fullContent += content;
 
-            // Filter <think>...</think> blocks from streaming output
-            // These are LLM reasoning tokens that should not be shown to users
-            let filtered = content;
-            if (insideThinkBlock) {
-              const closeIdx = filtered.indexOf("</think>");
-              if (closeIdx !== -1) {
-                insideThinkBlock = false;
-                filtered = filtered.slice(closeIdx + 8);
-              } else {
-                filtered = ""; // Still inside think block, skip entirely
-              }
-            }
-            if (!insideThinkBlock) {
-              const openIdx = filtered.indexOf("<think>");
-              if (openIdx !== -1) {
-                const before = filtered.slice(0, openIdx);
-                const after = filtered.slice(openIdx + 7);
-                const closeIdx = after.indexOf("</think>");
+            // Accumulate content in filter buffer for proper tag boundary handling
+            thinkFilterBuffer += content;
+
+            // Process the filter buffer
+            let output = "";
+
+            while (thinkFilterBuffer.length > 0) {
+              if (insideThinkBlock) {
+                // Look for closing </think> tag
+                const closeIdx = thinkFilterBuffer.indexOf("</think>");
                 if (closeIdx !== -1) {
-                  filtered = before + after.slice(closeIdx + 8);
+                  insideThinkBlock = false;
+                  thinkFilterBuffer = thinkFilterBuffer.slice(closeIdx + 8);
                 } else {
+                  // Check if buffer might contain a partial </think> tag at the end
+                  const partialClose = "</think>";
+                  let hasPartial = false;
+                  for (let i = 1; i < partialClose.length; i++) {
+                    if (thinkFilterBuffer.endsWith(partialClose.slice(0, i))) {
+                      hasPartial = true;
+                      break;
+                    }
+                  }
+                  if (hasPartial) {
+                    break; // Wait for more data
+                  }
+                  thinkFilterBuffer = ""; // Discard think content
+                  break;
+                }
+              } else {
+                // Look for opening <think> tag
+                const openIdx = thinkFilterBuffer.indexOf("<think>");
+                if (openIdx !== -1) {
+                  output += thinkFilterBuffer.slice(0, openIdx);
                   insideThinkBlock = true;
-                  filtered = before;
+                  thinkFilterBuffer = thinkFilterBuffer.slice(openIdx + 7);
+                } else {
+                  // Check if buffer might contain a partial <think> tag at the end
+                  const partialOpen = "<think>";
+                  let partialLen = 0;
+                  for (let i = 1; i < partialOpen.length; i++) {
+                    if (thinkFilterBuffer.endsWith(partialOpen.slice(0, i))) {
+                      partialLen = i;
+                    }
+                  }
+                  if (partialLen > 0) {
+                    output += thinkFilterBuffer.slice(0, -partialLen);
+                    thinkFilterBuffer = thinkFilterBuffer.slice(-partialLen);
+                  } else {
+                    output += thinkFilterBuffer;
+                    thinkFilterBuffer = "";
+                  }
+                  break;
                 }
               }
             }
-            if (filtered) {
-              onChunk(filtered);
+
+            if (output) {
+              onChunk(output);
             }
           }
         } catch {
           // Skip malformed JSON chunks
         }
       }
+    }
+
+    // Flush any remaining filter buffer content (non-think)
+    if (thinkFilterBuffer && !insideThinkBlock) {
+      onChunk(thinkFilterBuffer);
     }
 
     // Strip any remaining <think> tags from the full content before saving
