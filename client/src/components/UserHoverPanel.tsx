@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearAvatar } from "@/lib/bearAssets";
 
 // 面板标签
 type PanelTab = "friends" | "profile" | "blog" | "bear";
@@ -88,7 +88,7 @@ function FriendsPreview() {
               <div className="w-8 h-8 rounded-full bg-[oklch(0.52_0.09_55/0.1)] flex items-center justify-center overflow-hidden">
                 {friend.bearType ? (
                   <img
-                    src={BEAR_IMAGES[friend.bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly}
+                    src={getBearAvatar(friend.bearType)}
                     alt=""
                     className="w-full h-full object-cover"
                   />

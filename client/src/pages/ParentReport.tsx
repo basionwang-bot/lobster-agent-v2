@@ -3,7 +3,7 @@
  * 无需登录，通过 URL 中的 token 参数访问
  */
 import { trpc } from "@/lib/trpc";
-import { BEAR_IMAGES, BEAR_TIERS, BEAR_SKINS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, BEAR_SKINS, getBearAvatar, getBearSkin } from "@/lib/bearAssets";
 import { useRoute } from "wouter";
 import { Loader2, BookOpen, Brain, Star, MessageCircle, TrendingUp, Award, Clock, BarChart3, GraduationCap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,11 +22,7 @@ const TIER_MAP: Record<string, { name: string; rank: string; color: string }> = 
   king: { name: "王者熊", rank: "王者", color: "#E74C3C" },
 };
 
-const BEAR_TYPE_MAP: Record<string, { name: string; image: string }> = {
-  grizzly: { name: "可可", image: BEAR_IMAGES.grizzly },
-  panda: { name: "圆圆", image: BEAR_IMAGES.panda },
-  polar: { name: "冰冰", image: BEAR_IMAGES.polar },
-};
+// Use getBearAvatar() + getBearSkin() for all 8 bear types
 
 const PERSONALITY_MAP: Record<string, string> = {
   teacher: "严师型",
@@ -107,7 +103,7 @@ export default function ParentReport() {
 
   const { student, bear, knowledge, conversations, learningTime } = report as any;
   const tierInfo = bear ? TIER_MAP[bear.tier] || TIER_MAP.bronze : null;
-  const bearTypeInfo = bear ? BEAR_TYPE_MAP[bear.bearType] || BEAR_TYPE_MAP.grizzly : null;
+  const bearTypeInfo = bear ? { name: getBearSkin(bear.bearType)?.name || bear.bearName, image: getBearAvatar(bear.bearType) } : null;
   const tierData = bear ? BEAR_TIERS.find(t => t.name === tierInfo?.name) : null;
   const nextTier = tierData ? BEAR_TIERS[BEAR_TIERS.indexOf(tierData) + 1] : null;
   const expProgress = bear && tierData && nextTier
@@ -120,7 +116,7 @@ export default function ParentReport() {
       <header className="py-6 border-b border-[oklch(0.52_0.09_55/0.1)]">
         <div className="container">
           <div className="flex items-center gap-3">
-            <img src={BEAR_IMAGES.grizzly} alt="logo" className="w-10 h-10 rounded-full" />
+            <img src={bear ? getBearAvatar(bear.bearType) : BEAR_IMAGES.grizzly} alt="logo" className="w-10 h-10 rounded-full" />
             <div>
               <h1 className="text-xl font-black" style={{ color: "oklch(0.30 0.06 55)" }}>
                 布尔熊 Agent — 学习报告

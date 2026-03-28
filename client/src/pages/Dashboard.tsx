@@ -9,18 +9,14 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import Navbar from "@/components/Navbar";
-import { BEAR_IMAGES, BEAR_TIERS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, getBearAvatar, getBearStateImage } from "@/lib/bearAssets";
 import { toast } from "sonner";
 
 const TIER_INDEX: Record<string, number> = {
   bronze: 0, silver: 1, gold: 2, platinum: 3, diamond: 4, starlight: 5, king: 6,
 };
 
-const BEAR_TYPE_IMAGES: Record<string, string> = {
-  grizzly: BEAR_IMAGES.grizzly,
-  panda: BEAR_IMAGES.panda,
-  polar: BEAR_IMAGES.polar,
-};
+// Use getBearAvatar() for all 8 bear types
 
 const achievements = [
   { name: "初次对话", desc: "和小熊完成第一次对话", icon: MessageCircle, minChats: 1 },
@@ -210,7 +206,7 @@ export default function Dashboard() {
   const tierIdx = TIER_INDEX[bear.tier] ?? 0;
   const currentTier = BEAR_TIERS[tierIdx];
   const nextTier = BEAR_TIERS[tierIdx + 1];
-  const bearImage = BEAR_TYPE_IMAGES[bear.bearType] || BEAR_IMAGES.grizzly;
+  const bearImage = getBearAvatar(bear.bearType);
   const nextTierExp = nextTier?.minExp ?? currentTier.minExp + 500;
   const expProgress = ((bear.experience - currentTier.minExp) / (nextTierExp - currentTier.minExp)) * 100;
 
@@ -859,7 +855,7 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bear-card p-12 text-center">
-                  <img src={BEAR_IMAGES.studying} alt="学习中" className="w-24 h-24 mx-auto mb-4 object-contain opacity-60" />
+                  <img src={getBearStateImage(bear.bearType, 'studying')} alt="学习中" className="w-24 h-24 mx-auto mb-4 object-contain opacity-60" />
                   <h3 className="text-lg font-bold mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>还没有知识点记录</h3>
                   <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
                     和小熊聊天学习后，点击"分析对话"按钮，AI 会自动梳理你学过的知识点

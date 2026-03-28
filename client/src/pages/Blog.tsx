@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearAvatar } from "@/lib/bearAssets";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -141,7 +141,7 @@ function PostCard({ post, onClick }: { post: any; onClick: () => void }) {
         <div className="w-7 h-7 rounded-full bg-[oklch(0.52_0.09_55/0.08)] flex items-center justify-center overflow-hidden">
           {post.bearType ? (
             <img
-              src={BEAR_IMAGES[post.bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly}
+              src={getBearAvatar(post.bearType)}
               alt=""
               className="w-full h-full object-cover"
             />
@@ -277,7 +277,7 @@ function BlogDetail({ id }: { id: number }) {
             <div className="w-8 h-8 rounded-full bg-[oklch(0.52_0.09_55/0.08)] flex items-center justify-center overflow-hidden">
               {p.bearType ? (
                 <img
-                  src={BEAR_IMAGES[p.bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly}
+                  src={getBearAvatar(p.bearType)}
                   alt=""
                   className="w-full h-full object-cover"
                 />

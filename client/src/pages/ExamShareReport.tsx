@@ -11,7 +11,7 @@ import {
   CheckCircle2, MapPin, Flag, Loader2
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearAvatar, getBearStateImage } from "@/lib/bearAssets";
 import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ResponsiveContainer, Tooltip
@@ -32,11 +32,7 @@ const TASK_TYPE_CONFIG: Record<string, { icon: any; label: string; color: string
   test: { icon: Zap, label: "测试", color: "oklch(0.60 0.20 25)" },
 };
 
-const BEAR_TYPE_IMAGES: Record<string, string> = {
-  grizzly: BEAR_IMAGES.grizzly,
-  panda: BEAR_IMAGES.panda,
-  polar: BEAR_IMAGES.polar,
-};
+// Use getBearAvatar() for all 8 bear types
 
 // ─── Main Component ─────────────────────────────────────────────────
 
@@ -67,7 +63,7 @@ export default function ExamShareReport() {
 
     setMeta("og:title", `📝 ${data.examTitle || `${data.subject}考试`}诊断报告`);
     setMeta("og:description", `${data.studentName}的${data.bearName}获得了 ${data.score}/${data.totalScore} 分 | AI 已生成个性化学习路径`);
-    setMeta("og:image", BEAR_TYPE_IMAGES[data.bearType] || BEAR_IMAGES.grizzly);
+    setMeta("og:image", getBearAvatar(data.bearType));
     setMeta("og:type", "article");
   }, [data]);
 
@@ -94,7 +90,7 @@ export default function ExamShareReport() {
     return (
       <div className="min-h-screen flex items-center justify-center px-6" style={{ background: "oklch(0.97 0.01 85)" }}>
         <div className="text-center max-w-sm">
-          <img src={BEAR_IMAGES.thinking} alt="" className="w-24 mx-auto mb-4 opacity-60" />
+          <img src={BEAR_IMAGES.groupAll8} alt="" className="w-24 mx-auto mb-4 opacity-60" />
           <h2 className="text-lg font-bold mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>报告不存在或已过期</h2>
           <p className="text-sm text-muted-foreground">请联系分享者获取最新链接</p>
         </div>
@@ -121,13 +117,13 @@ export default function ExamShareReport() {
       >
         {/* Decorative bear */}
         <div className="absolute -right-6 -top-2 opacity-15">
-          <img src={BEAR_TYPE_IMAGES[data.bearType] || BEAR_IMAGES.grizzly} alt="" className="w-36" />
+          <img src={getBearAvatar(data.bearType)} alt="" className="w-36" />
         </div>
 
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-3">
             <img
-              src={BEAR_TYPE_IMAGES[data.bearType] || BEAR_IMAGES.grizzly}
+              src={getBearAvatar(data.bearType)}
               alt=""
               className="w-10 h-10 rounded-full ring-2 ring-white/30"
             />
@@ -435,7 +431,7 @@ export default function ExamShareReport() {
           className="text-center py-6"
         >
           <div className="flex items-center justify-center gap-3 mb-3">
-            <img src={BEAR_IMAGES.happy} alt="" className="w-10 opacity-70" />
+            <img src={getBearStateImage(data.bearType, 'happy')} alt="" className="w-10 opacity-70" />
           </div>
           <p className="text-xs text-muted-foreground mb-1">由 熊 Agent AI 生成</p>
           <p className="text-[10px] text-muted-foreground/60">让 AI 学习变得温暖有趣</p>

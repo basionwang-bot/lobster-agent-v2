@@ -17,7 +17,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useLocation, useParams } from "wouter";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearStateImage } from "@/lib/bearAssets";
 import ChatMarkdown from "@/components/ChatMarkdown";
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -596,6 +596,9 @@ export default function ClassroomView() {
   const [quizSubmitted, setQuizSubmitted] = useState<Record<number, boolean>>({});
   const [quizResults, setQuizResults] = useState<Record<number, any>>({});
 
+  const bearQuery = trpc.bear.mine.useQuery(undefined, { enabled: isAuthenticated });
+  const bearType = bearQuery.data?.bearType || "grizzly";
+
   const { data: classroom, isLoading, error } = trpc.classroom.detail.useQuery(
     { classroomId },
     { enabled: !!classroomId && isAuthenticated }
@@ -673,7 +676,7 @@ export default function ClassroomView() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <img src={BEAR_IMAGES.tired} alt="" className="w-24 h-24 mx-auto mb-4 opacity-60" />
+          <img src={BEAR_IMAGES.groupAll8} alt="" className="w-24 h-24 mx-auto mb-4 opacity-60" />
           <p className="text-muted-foreground mb-4">课堂加载失败</p>
           <Button onClick={() => navigate("/classroom")} variant="outline">
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -689,7 +692,7 @@ export default function ClassroomView() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center max-w-md">
           <motion.img
-            src={BEAR_IMAGES.studying}
+            src={getBearStateImage(bearType, 'studying')}
             alt=""
             className="w-32 h-32 mx-auto mb-4"
             animate={{ rotate: [0, -5, 5, 0] }}
@@ -838,7 +841,7 @@ export default function ClassroomView() {
 
             {currentScene?.sceneType === "discussion" && (
               <div className="text-center py-12">
-                <img src={BEAR_IMAGES.happy} alt="" className="w-24 h-24 mx-auto mb-4" />
+                <img src={getBearStateImage(bearType, 'happy')} alt="" className="w-24 h-24 mx-auto mb-4" />
                 <h2 className="text-xl font-bold mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>
                   {currentScene.title}
                 </h2>

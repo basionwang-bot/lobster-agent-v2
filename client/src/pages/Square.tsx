@@ -13,7 +13,7 @@ import {
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import Navbar from "@/components/Navbar";
-import { BEAR_IMAGES, BEAR_TIERS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, getBearAvatar } from "@/lib/bearAssets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,11 +26,7 @@ import { toast } from "sonner";
 const TIER_INDEX: Record<string, number> = {
   bronze: 0, silver: 1, gold: 2, platinum: 3, diamond: 4, starlight: 5, king: 6,
 };
-const BEAR_TYPE_IMAGES: Record<string, string> = {
-  grizzly: BEAR_IMAGES.grizzly,
-  panda: BEAR_IMAGES.panda,
-  polar: BEAR_IMAGES.polar,
-};
+// Use getBearAvatar() for all 8 bear types
 const MEDAL_COLORS = ["#FFD700", "#C0C0C0", "#CD7F32"];
 
 export default function Square() {
@@ -347,7 +343,7 @@ export default function Square() {
                   {filteredUsers.map(u => {
                     const tierIdx = TIER_INDEX[u.tier] ?? 0;
                     const tier = BEAR_TIERS[tierIdx];
-                    const bearImg = BEAR_TYPE_IMAGES[u.bearType] || BEAR_IMAGES.grizzly;
+                    const bearImg = getBearAvatar(u.bearType);
                     const isMe = u.userId === currentUser?.id;
 
                     return (
@@ -442,7 +438,7 @@ export default function Square() {
                       {expLeaderboard.data?.map((item, i) => {
                         const tierIdx = TIER_INDEX[item.tier] ?? 0;
                         const tier = BEAR_TIERS[tierIdx];
-                        const bearImg = BEAR_TYPE_IMAGES[item.bearType] || BEAR_IMAGES.grizzly;
+                        const bearImg = getBearAvatar(item.bearType);
                         const isMe = item.userId === currentUser?.id;
 
                         return (

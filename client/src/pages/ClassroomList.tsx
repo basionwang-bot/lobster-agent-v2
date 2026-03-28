@@ -14,7 +14,7 @@ import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearStateImage } from "@/lib/bearAssets";
 import QuotaIndicator from "@/components/QuotaIndicator";
 
 const SUBJECT_OPTIONS = [
@@ -51,6 +51,9 @@ export default function ClassroomList() {
   const [showCreate, setShowCreate] = useState(false);
   const [requirement, setRequirement] = useState("");
   const [subject, setSubject] = useState("");
+
+  const bearQuery = trpc.bear.mine.useQuery(undefined, { enabled: isAuthenticated });
+  const bearType = bearQuery.data?.bearType || "grizzly";
 
   const { data: classrooms, isLoading, refetch } = trpc.classroom.list.useQuery(
     undefined,
@@ -162,7 +165,7 @@ export default function ClassroomList() {
                 onClick={e => e.stopPropagation()}
               >
                 <div className="flex items-center gap-3 mb-6">
-                  <img src={BEAR_IMAGES.happy} alt="" className="w-12 h-12" />
+                  <img src={getBearStateImage(bearType, 'happy')} alt="" className="w-12 h-12" />
                   <div>
                     <h2 className="text-xl font-bold" style={{ color: "oklch(0.30 0.06 55)" }}>
                       创建互动课堂
@@ -247,7 +250,7 @@ export default function ClassroomList() {
             animate={{ opacity: 1, y: 0 }}
             className="text-center py-20"
           >
-            <img src={BEAR_IMAGES.thinking} alt="" className="w-32 h-32 mx-auto mb-4 opacity-60" />
+            <img src={getBearStateImage(bearType, 'studying')} alt="" className="w-32 h-32 mx-auto mb-4 opacity-60" />
             <h3 className="text-lg font-bold text-muted-foreground mb-2">还没有课堂</h3>
             <p className="text-sm text-muted-foreground mb-4">
               点击"创建课堂"，让小熊老师为你准备一堂精彩的互动课

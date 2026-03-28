@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { BEAR_IMAGES, BEAR_TIERS, BEAR_SKINS, BEAR_EMOTIONS, BEAR_STATE_IMAGES, getBearStateImage, type BearMoodState } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, BEAR_SKINS, BEAR_EMOTIONS, BEAR_STATE_IMAGES, getBearStateImage, getBearAvatar, type BearMoodState } from "@/lib/bearAssets";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -142,7 +142,7 @@ export default function BearStatus() {
 
   // Get the emotion image based on mood AND bear type
   const moodImage = useMemo(() => {
-    if (!mood) return BEAR_IMAGES[bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly;
+    if (!mood) return getBearAvatar(bearType);
     const moodState = mapMoodToState(mood.mood);
     return getBearStateImage(bearType, moodState);
   }, [mood?.mood, bearType]);
@@ -183,7 +183,7 @@ export default function BearStatus() {
           </div>
         ) : !mood ? (
           <div className="text-center py-16 bg-white rounded-3xl border border-[oklch(0.52_0.09_55/0.06)]">
-            <img src={BEAR_IMAGES[bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly} alt="" className="w-24 h-24 mx-auto mb-4 opacity-50" />
+            <img src={getBearAvatar(bearType)} alt="" className="w-24 h-24 mx-auto mb-4 opacity-50" />
             <p className="text-sm font-semibold text-muted-foreground mb-2">你还没有领养小熊</p>
             <Button onClick={() => navigate("/adopt")} className="text-white" style={{ background: "oklch(0.52 0.09 55)" }}>
               <Heart className="w-4 h-4 mr-1" /> 去领养

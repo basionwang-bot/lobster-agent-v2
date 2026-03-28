@@ -10,6 +10,7 @@ export const BEAR_IMAGES = {
   panda: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-original-panda_49fa199d.png",
   polar: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-original-polar_c10041d3.png",
   group: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-original-group_c3b5a5d7.png",
+  groupAll8: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-group-all8-emJ7zCsEWwkXHGGqWyt7UQ.webp",
 
   // 五只新角色
   honey: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-honey-HxCo9ThaeZ78GmW2zryYFX.webp",
@@ -335,6 +336,17 @@ export function emotionToMood(emotion: string): BearMoodState {
 /**
  * 获取小熊皮肤信息
  */
+/**
+ * 根据小熊类型获取默认头像图片（支持全部8种类型）
+ * 这是所有页面获取小熊头像的统一入口
+ */
+export function getBearAvatar(bearType: string): string {
+  const key = bearType as keyof typeof BEAR_IMAGES;
+  if (BEAR_IMAGES[key]) return BEAR_IMAGES[key];
+  const skin = BEAR_SKINS.find(s => s.type === bearType);
+  return skin?.image || BEAR_IMAGES.grizzly;
+}
+
 export function getBearSkin(bearType: string): BearSkin | undefined {
   return BEAR_SKINS.find(s => s.type === bearType);
 }

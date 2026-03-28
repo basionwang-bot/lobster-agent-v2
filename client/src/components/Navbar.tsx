@@ -11,7 +11,8 @@ import {
   LogIn, LogOut, Shield, GraduationCap, FileSearch, ChevronDown, MoreHorizontal, ArrowLeftRight
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearAvatar } from "@/lib/bearAssets";
+import { trpc } from "@/lib/trpc";
 import UserHoverPanel from "@/components/UserHoverPanel";
 
 // 主导航：最常用的核心功能
@@ -65,7 +66,7 @@ export default function Navbar() {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group shrink-0">
           <img
-            src={BEAR_IMAGES.grizzly}
+            src={BEAR_IMAGES.groupAll8}
             alt="熊 Agent"
             className="w-8 h-8 rounded-full ring-2 ring-[oklch(0.52_0.09_55/0.15)] group-hover:ring-[oklch(0.52_0.09_55/0.4)] transition-all"
           />

@@ -16,7 +16,7 @@ import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import ChatMarkdown from "@/components/ChatMarkdown";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearStateImage } from "@/lib/bearAssets";
 
 const SUBJECT_COLORS: Record<string, string> = {
   "数学": "#E74C3C", "语文": "#3498DB", "英语": "#2ECC71",
@@ -619,6 +619,9 @@ export default function Courses() {
   const [filterSubject, setFilterSubject] = useState<string>("all");
 
   // Queries
+  const bearQuery = trpc.bear.mine.useQuery(undefined, { enabled: isAuthenticated });
+  const bearType = bearQuery.data?.bearType || "grizzly";
+
   const coursesQuery = trpc.course.listPublished.useQuery(undefined, {
     enabled: isAuthenticated,
   });
@@ -659,8 +662,8 @@ export default function Courses() {
 
   // Get bear image based on user's bear type
   const bearImage = useMemo(() => {
-    return BEAR_IMAGES.happy;
-  }, []);
+    return getBearStateImage(bearType, 'happy');
+  }, [bearType]);
 
   const handleSelectCourse = (courseId: number) => {
     setSelectedCourseId(courseId);

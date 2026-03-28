@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import { Eye, EyeOff, LogIn, UserPlus, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearAvatar } from "@/lib/bearAssets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,13 +83,13 @@ export default function AuthPage() {
       {/* Background decoration */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-10 left-10 opacity-10">
-          <img src={BEAR_IMAGES.grizzly} alt="" className="w-32" />
+          <img src={getBearAvatar("honey")} alt="" className="w-32" />
         </div>
         <div className="absolute bottom-10 right-10 opacity-10">
-          <img src={BEAR_IMAGES.panda} alt="" className="w-28" />
+          <img src={getBearAvatar("redpanda")} alt="" className="w-28" />
         </div>
         <div className="absolute top-1/2 right-20 opacity-5">
-          <img src={BEAR_IMAGES.polar} alt="" className="w-36" />
+          <img src={getBearAvatar("moon")} alt="" className="w-36" />
         </div>
       </div>
 
@@ -101,9 +101,9 @@ export default function AuthPage() {
         {/* Logo */}
         <div className="text-center mb-8">
           <motion.img
-            src={BEAR_IMAGES.group}
+            src={BEAR_IMAGES.groupAll8}
             alt="熊 Agent"
-            className="w-32 h-32 mx-auto mb-4 drop-shadow-lg"
+            className="w-40 h-40 mx-auto mb-4 drop-shadow-lg object-contain"
             animate={{ y: [0, -6, 0] }}
             transition={{ duration: 3, repeat: Infinity }}
           />

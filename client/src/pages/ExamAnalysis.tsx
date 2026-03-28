@@ -18,7 +18,7 @@ import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearStateImage } from "@/lib/bearAssets";
 import QuotaIndicator from "@/components/QuotaIndicator";
 import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
@@ -67,6 +67,9 @@ export default function ExamAnalysis() {
   const [matchDetail, paramsDetail] = useRoute("/exam/:id");
   const detailId = matchDetail ? Number(paramsDetail?.id) : null;
 
+  const bearQuery = trpc.bear.mine.useQuery(undefined, { enabled: isAuthenticated });
+  const bearType = bearQuery.data?.bearType || "grizzly";
+
   const [view, setView] = useState<"list" | "upload">(detailId ? "list" : "list");
 
   if (authLoading) {
@@ -86,7 +89,7 @@ export default function ExamAnalysis() {
       <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container py-20 text-center">
-          <img src={BEAR_IMAGES.thinking} alt="" className="w-32 mx-auto mb-6" />
+          <img src={getBearStateImage(bearType, 'studying')} alt="" className="w-32 mx-auto mb-6" />
           <h2 className="text-2xl font-bold mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>
             请先登录
           </h2>
@@ -117,6 +120,9 @@ export default function ExamAnalysis() {
 // ─── Analysis List ───────────────────────────────────────────────────
 
 function AnalysisList({ onUpload, onViewDetail }: { onUpload: () => void; onViewDetail: (id: number) => void }) {
+  const bearQ = trpc.bear.mine.useQuery();
+  const bearType = bearQ.data?.bearType || "grizzly";
+
   const { data: analyses, isLoading } = trpc.exam.list.useQuery();
   const deleteMutation = trpc.exam.delete.useMutation();
   const utils = trpc.useUtils();
@@ -170,7 +176,7 @@ function AnalysisList({ onUpload, onViewDetail }: { onUpload: () => void; onView
           animate={{ opacity: 1, scale: 1 }}
           className="text-center py-16"
         >
-          <img src={BEAR_IMAGES.studying} alt="" className="w-40 mx-auto mb-6 drop-shadow-lg" />
+          <img src={getBearStateImage(bearType, 'studying')} alt="" className="w-40 mx-auto mb-6 drop-shadow-lg" />
           <h3 className="text-xl font-bold mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>
             还没有诊断记录
           </h3>
@@ -282,6 +288,9 @@ function AnalysisList({ onUpload, onViewDetail }: { onUpload: () => void; onView
 // ─── Upload View ─────────────────────────────────────────────────────
 
 function UploadView({ onBack, onCreated }: { onBack: () => void; onCreated: (id: number) => void }) {
+  const bearQ = trpc.bear.mine.useQuery();
+  const bt = bearQ.data?.bearType || "grizzly";
+
   const [images, setImages] = useState<ImageFile[]>([]);
   const [subject, setSubject] = useState("");
   const [examTitle, setExamTitle] = useState("");
@@ -362,7 +371,7 @@ function UploadView({ onBack, onCreated }: { onBack: () => void; onCreated: (id:
 
       <div className="text-center mb-8">
         <motion.img
-          src={BEAR_IMAGES.studying}
+          src={getBearStateImage(bt, 'studying')}
           alt=""
           className="w-24 mx-auto mb-4 drop-shadow-lg"
           animate={{ y: [0, -5, 0] }}
@@ -677,6 +686,9 @@ function ShareButton({ analysisId, subject, examTitle, score, totalScore }: {
 // ─── Analysis Detail ─────────────────────────────────────────────────────────────
 
 function AnalysisDetail({ id, onBack }: { id: number; onBack: () => void }) {
+  const bearQ = trpc.bear.mine.useQuery();
+  const bt = bearQ.data?.bearType || "grizzly";
+
   const { data, isLoading, refetch } = trpc.exam.detail.useQuery(
     { id },
     { refetchInterval: (query) => query.state.data?.status === "analyzing" ? 3000 : false }
@@ -725,7 +737,7 @@ function AnalysisDetail({ id, onBack }: { id: number; onBack: () => void }) {
         <Navbar />
         <div className="container py-20 text-center max-w-lg">
           <motion.img
-            src={BEAR_IMAGES.thinking}
+            src={getBearStateImage(bt, 'studying')}
             alt=""
             className="w-32 mx-auto mb-6 drop-shadow-lg"
             animate={{ rotate: [0, -5, 5, 0] }}
@@ -752,7 +764,7 @@ function AnalysisDetail({ id, onBack }: { id: number; onBack: () => void }) {
       <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container py-20 text-center max-w-lg">
-          <img src={BEAR_IMAGES.tired} alt="" className="w-32 mx-auto mb-6" />
+          <img src={getBearStateImage(bt, 'hungry')} alt="" className="w-32 mx-auto mb-6" />
           <h2 className="text-2xl font-black mb-3" style={{ color: "oklch(0.55 0.20 25)" }}>
             分析失败了
           </h2>
@@ -814,7 +826,7 @@ function AnalysisDetail({ id, onBack }: { id: number; onBack: () => void }) {
         >
           {/* Decorative bear */}
           <div className="absolute -right-4 -bottom-4 opacity-10">
-            <img src={BEAR_IMAGES.happy} alt="" className="w-32" />
+            <img src={getBearStateImage(bt, 'happy')} alt="" className="w-32" />
           </div>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 relative z-10">

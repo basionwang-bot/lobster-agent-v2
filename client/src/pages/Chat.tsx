@@ -409,7 +409,7 @@ export default function Chat() {
           <div className="mt-auto pt-4 border-t border-[oklch(0.52_0.09_55/0.1)]">
             <div className="flex items-center gap-3">
               <motion.img
-                src={isStreaming ? BEAR_IMAGES.thinking : BEAR_IMAGES.studying}
+                src={activeBearImage}
                 alt="状态"
                 className="w-12 h-12"
                 animate={isStreaming ? { rotate: [0, -3, 3, 0] } : { scale: [1, 1.05, 1] }}

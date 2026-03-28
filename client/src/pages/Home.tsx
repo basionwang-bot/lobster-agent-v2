@@ -9,7 +9,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { MessageCircle, TrendingUp, Users, Heart, Sparkles, ArrowRight, LogIn, GraduationCap, FileSearch } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import { BEAR_IMAGES, BEAR_SKINS, BEAR_STATE_IMAGES, getBearStateImage, emotionToMood, RARITY_CONFIG, type BearMoodState } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_SKINS, BEAR_STATE_IMAGES, getBearStateImage, getBearAvatar, emotionToMood, RARITY_CONFIG, type BearMoodState } from "@/lib/bearAssets";
 
 const features = [
   {
@@ -192,16 +192,16 @@ export default function Home() {
               className="flex-1 flex items-center justify-center lg:justify-end"
             >
               <div className="relative">
-                {/* 主图：三只熊，去掉矩形框，自然融入 */}
+                {/* 主图：全部8只小熊群组图 */}
                 <motion.div
                   className="relative rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(120,80,40,0.25)] ring-1 ring-white/30"
                   animate={{ y: [0, -8, 0] }}
                   transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
                 >
                   <img
-                    src={BEAR_IMAGES.group}
-                    alt="三只小熊"
-                    className="w-72 sm:w-80 lg:w-[400px] block"
+                    src={BEAR_IMAGES.groupAll8}
+                    alt="八只小熊伙伴"
+                    className="w-72 sm:w-80 lg:w-[440px] block"
                   />
                 </motion.div>
                 {/* 所有8只小熊头像展示 */}
@@ -374,10 +374,10 @@ export default function Home() {
             style={{ background: "linear-gradient(135deg, oklch(0.52 0.09 55), oklch(0.45 0.10 45))" }}
           >
             <div className="absolute top-4 left-6 opacity-15">
-              <img src={BEAR_IMAGES.happy} alt="" className="w-20" />
+              <img src={getBearAvatar("honey")} alt="" className="w-20" />
             </div>
             <div className="absolute bottom-4 right-6 opacity-15">
-              <img src={BEAR_IMAGES.studying} alt="" className="w-20" />
+              <img src={getBearAvatar("moon")} alt="" className="w-20" />
             </div>
 
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white mb-3 relative z-10">

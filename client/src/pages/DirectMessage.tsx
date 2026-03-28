@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { BEAR_IMAGES } from "@/lib/bearAssets";
+import { BEAR_IMAGES, getBearAvatar } from "@/lib/bearAssets";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -95,7 +95,7 @@ function ConversationList({ onSelectPartner }: { onSelectPartner: (id: number) =
                   <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[oklch(0.52_0.09_55/0.12)] to-[oklch(0.50_0.10_155/0.08)] flex items-center justify-center overflow-hidden ring-2 ring-green-400/30 group-hover:ring-green-400/60 transition-all shadow-sm">
                     {friend.bearType ? (
                       <img
-                        src={BEAR_IMAGES[friend.bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly}
+                        src={getBearAvatar(friend.bearType)}
                         alt=""
                         className="w-full h-full object-cover"
                       />
@@ -261,7 +261,7 @@ function ChatView({ partnerId, onBack }: { partnerId: number; onBack: () => void
 
   // Get bear avatar for partner
   const partnerAvatar = partnerBearType
-    ? BEAR_IMAGES[partnerBearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly
+    ? getBearAvatar(partnerBearType)
     : null;
 
   return (
