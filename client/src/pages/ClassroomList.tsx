@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { BEAR_IMAGES } from "@/lib/bearAssets";
+import QuotaIndicator from "@/components/QuotaIndicator";
 
 const SUBJECT_OPTIONS = [
   { value: "", label: "自动识别" },
@@ -138,6 +139,11 @@ export default function ClassroomList() {
           </Button>
         </div>
 
+        {/* 今日配额提示 */}
+        <div className="mb-6">
+          <QuotaIndicator feature="classroom" />
+        </div>
+
         {/* Create Modal */}
         <AnimatePresence>
           {showCreate && (
@@ -194,6 +200,9 @@ export default function ClassroomList() {
                       ))}
                     </select>
                   </div>
+
+                  {/* 创建弹窗内的配额提示 */}
+                  <QuotaIndicator feature="classroom" compact className="mb-2" />
 
                   <div className="flex gap-3 pt-2">
                     <Button

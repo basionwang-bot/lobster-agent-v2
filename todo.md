@@ -378,3 +378,10 @@
 - [x] 前端：用户端 usageRouter.myQuota 查询剩余使用次数
 - [x] 后端：达到限额时返回友好错误信息（含已用/限额/剩余次数）
 - [x] 编写 35 个角色配额测试，全部 219 个测试通过
+
+## 课堂和诊断页面剩余次数提示
+
+- [x] 创建通用的 QuotaIndicator 组件（支持 card 和 compact 两种模式，自动隐藏无限制用户）
+- [x] 课堂页面集成 QuotaIndicator（列表顶部 card 模式 + 创建弹窗 compact 模式）
+- [x] 诊断页面集成 QuotaIndicator（列表顶部 card 模式 + 上传页 compact 模式）
+- [x] 全部 219 个测试通过，保存 checkpoint

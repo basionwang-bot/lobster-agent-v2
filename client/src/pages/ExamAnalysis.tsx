@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { BEAR_IMAGES } from "@/lib/bearAssets";
+import QuotaIndicator from "@/components/QuotaIndicator";
 import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ResponsiveContainer, Tooltip
@@ -155,6 +156,11 @@ function AnalysisList({ onUpload, onViewDetail }: { onUpload: () => void; onView
           <Camera className="w-4 h-4" />
           上传试卷
         </Button>
+      </div>
+
+      {/* 今日配额提示 */}
+      <div className="mb-6">
+        <QuotaIndicator feature="exam" />
       </div>
 
       {/* Empty State */}
@@ -366,6 +372,9 @@ function UploadView({ onBack, onCreated }: { onBack: () => void; onCreated: (id:
           上传试卷，开始诊断
         </h2>
         <p className="text-muted-foreground mt-1">拍照或选择试卷图片，小熊帮你分析</p>
+        <div className="flex justify-center mt-3">
+          <QuotaIndicator feature="exam" compact />
+        </div>
       </div>
 
       {/* Image Upload Area */}
