@@ -237,6 +237,36 @@ const bearRouter = router({
       return db.getBearByUserId(input.userId) ?? null;
     }),
 
+  /** Exchange current bear for a new one (keeps tier/exp) */
+  exchange: protectedProcedure
+    .input(z.object({
+      newBearType: z.enum(["grizzly", "panda", "polar", "honey", "redPanda", "sun", "raccoon", "moon"]),
+      newBearName: z.string().min(1).max(32),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const existing = await db.getBearByUserId(ctx.user.id);
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "你还没有小熊，请先去领养" });
+      }
+      if (existing.bearType === input.newBearType) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "不能兑换相同类型的小熊" });
+      }
+      // Check rarity unlock using current bear's tier/exp
+      const eligibility = checkAdoptionEligibility(input.newBearType, existing.tier, existing.experience);
+      if (!eligibility.allowed) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: `无法兑换此小熊：${eligibility.reason}`,
+        });
+      }
+      // Update bear type and name, keep tier/exp/level
+      const updated = await db.updateBear(existing.id, {
+        bearType: input.newBearType,
+        bearName: input.newBearName,
+      });
+      return updated;
+    }),
+
   /** Leaderboard: top bears */
   leaderboard: publicProcedure
     .input(z.object({ limit: z.number().min(1).max(100).default(20) }).optional())

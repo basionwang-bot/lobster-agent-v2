@@ -8,7 +8,7 @@ import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu, X, Home, MessageCircle, BarChart3, Users, Heart, BookOpen,
-  LogIn, LogOut, Shield, GraduationCap, FileSearch, ChevronDown, MoreHorizontal
+  LogIn, LogOut, Shield, GraduationCap, FileSearch, ChevronDown, MoreHorizontal, ArrowLeftRight
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { BEAR_IMAGES } from "@/lib/bearAssets";
@@ -26,6 +26,7 @@ const primaryLinks = [
 // 次要导航：收入"更多"下拉
 const secondaryLinks = [
   { href: "/adopt", label: "领养小熊", icon: Heart },
+  { href: "/exchange", label: "兑换小熊", icon: ArrowLeftRight },
   { href: "/square", label: "熊熊广场", icon: Users },
   { href: "/gallery", label: "熊熊图鉴", icon: BookOpen },
 ];

@@ -43,8 +43,8 @@ export default function Adopt() {
     },
     onError: (err) => {
       if (err.message === "你已经领养了一只小熊") {
-        toast.info("你已经有一只小熊了，去和它聊天吧！");
-        navigate("/chat");
+        toast.info("你已经有一只小熊了，可以去兑换新小熊！");
+        navigate("/exchange");
       } else {
         toast.error(err.message || "领养失败");
       }
@@ -59,11 +59,10 @@ export default function Adopt() {
     }
   }, [authLoading, isAuthenticated, navigate]);
 
-  // Redirect if already has a bear
+  // Redirect if already has a bear → go to exchange page
   useEffect(() => {
     if (bearQuery.data) {
-      toast.info("你已经有一只小熊了！");
-      navigate("/chat");
+      navigate("/exchange");
     }
   }, [bearQuery.data, navigate]);
 
