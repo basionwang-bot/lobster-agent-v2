@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { BEAR_IMAGES, BEAR_TIERS, BEAR_SKINS, BEAR_EMOTIONS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_TIERS, BEAR_SKINS, BEAR_EMOTIONS, BEAR_STATE_IMAGES, getBearStateImage, type BearMoodState } from "@/lib/bearAssets";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -119,25 +119,32 @@ export default function BearStatus() {
   const currentTier = BEAR_TIERS.find(t => t.rank.toLowerCase() === bearTier) || BEAR_TIERS[0];
   const nextTier = BEAR_TIERS[BEAR_TIERS.indexOf(currentTier) + 1];
 
-  // Get the emotion image based on mood
-  const moodImage = useMemo(() => {
-    if (!mood) return BEAR_IMAGES[bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly;
-    switch (mood.mood) {
+  // Map mood to BearMoodState for the specific bear type
+  const mapMoodToState = (moodStr: string): BearMoodState => {
+    switch (moodStr) {
       case "happy":
       case "excited":
-        return BEAR_IMAGES.happy;
+        return "happy";
       case "studying":
-        return BEAR_IMAGES.studying;
+      case "thinking":
+        return "studying";
       case "sleeping":
       case "tired":
-        return BEAR_IMAGES.tired;
-      case "thinking":
-        return BEAR_IMAGES.thinking;
+        return "sleeping";
       case "hungry":
-        return BEAR_IMAGES.tired;
+        return "hungry";
+      case "playing":
+        return "playing";
       default:
-        return BEAR_IMAGES.happy;
+        return "happy";
     }
+  };
+
+  // Get the emotion image based on mood AND bear type
+  const moodImage = useMemo(() => {
+    if (!mood) return BEAR_IMAGES[bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly;
+    const moodState = mapMoodToState(mood.mood);
+    return getBearStateImage(bearType, moodState);
   }, [mood?.mood, bearType]);
 
   // Overall health score
@@ -176,7 +183,7 @@ export default function BearStatus() {
           </div>
         ) : !mood ? (
           <div className="text-center py-16 bg-white rounded-3xl border border-[oklch(0.52_0.09_55/0.06)]">
-            <img src={BEAR_IMAGES.grizzly} alt="" className="w-24 h-24 mx-auto mb-4 opacity-50" />
+            <img src={BEAR_IMAGES[bearType as keyof typeof BEAR_IMAGES] || BEAR_IMAGES.grizzly} alt="" className="w-24 h-24 mx-auto mb-4 opacity-50" />
             <p className="text-sm font-semibold text-muted-foreground mb-2">你还没有领养小熊</p>
             <Button onClick={() => navigate("/adopt")} className="text-white" style={{ background: "oklch(0.52 0.09 55)" }}>
               <Heart className="w-4 h-4 mr-1" /> 去领养
@@ -321,22 +328,34 @@ export default function BearStatus() {
 
             {/* Emotion gallery */}
             <div className="bg-white rounded-2xl border border-[oklch(0.52_0.09_55/0.06)] p-4">
-              <h3 className="text-xs font-bold text-muted-foreground mb-3">小熊表情图鉴</h3>
+              <h3 className="text-xs font-bold text-muted-foreground mb-3">{bearName}的表情图鉴</h3>
               <div className="flex items-center gap-3 overflow-x-auto pb-1 scrollbar-hide">
-                {BEAR_EMOTIONS.map(emotion => (
-                  <div key={emotion.name} className="shrink-0 text-center">
-                    <div className={`w-14 h-14 rounded-xl overflow-hidden mb-1 border-2 transition-all ${
-                      mood.mood === emotion.name.toLowerCase() || moodLabels[mood.mood] === emotion.name
-                        ? "border-[oklch(0.52_0.09_55)] shadow-md"
-                        : "border-transparent opacity-60"
-                    }`}>
-                      <img src={emotion.image} alt={emotion.name} className="w-full h-full object-contain p-1" />
+                {(["happy", "studying", "sleeping", "hungry", "playing"] as BearMoodState[]).map(state => {
+                  const stateLabels: Record<BearMoodState, { label: string; emoji: string }> = {
+                    happy: { label: "开心", emoji: "😊" },
+                    studying: { label: "学习", emoji: "📖" },
+                    sleeping: { label: "睡觉", emoji: "😴" },
+                    hungry: { label: "饥饿", emoji: "🍔" },
+                    playing: { label: "玩耍", emoji: "🎮" },
+                  };
+                  const currentMoodState = mapMoodToState(mood.mood);
+                  const isActive = currentMoodState === state;
+                  const stateImage = getBearStateImage(bearType, state);
+                  return (
+                    <div key={state} className="shrink-0 text-center">
+                      <div className={`w-14 h-14 rounded-xl overflow-hidden mb-1 border-2 transition-all ${
+                        isActive
+                          ? "border-[oklch(0.52_0.09_55)] shadow-md"
+                          : "border-transparent opacity-60"
+                      }`}>
+                        <img src={stateImage} alt={stateLabels[state].label} className="w-full h-full object-contain p-1" />
+                      </div>
+                      <span className="text-[10px] font-semibold" style={{ color: "oklch(0.40 0.05 55)" }}>
+                        {stateLabels[state].emoji} {stateLabels[state].label}
+                      </span>
                     </div>
-                    <span className="text-[10px] font-semibold" style={{ color: "oklch(0.40 0.05 55)" }}>
-                      {emotion.emoji} {emotion.name}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
