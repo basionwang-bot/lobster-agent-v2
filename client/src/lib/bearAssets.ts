@@ -4,11 +4,18 @@
  */
 
 export const BEAR_IMAGES = {
-  // 三只主角（原创设计）
+  // 三只初始主角（原创设计）
   grizzly: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-original-grizzly_e1f9952c.png",
   panda: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-original-panda_49fa199d.png",
   polar: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-original-polar_c10041d3.png",
   group: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-original-group_c3b5a5d7.png",
+
+  // 五只新角色
+  honey: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-honey-HxCo9ThaeZ78GmW2zryYFX.webp",
+  redPanda: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-red-panda-Bi4ChWFGnqrE8PzzYnkwwb.webp",
+  sun: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-sun-AQWiMdaKjPgDoCWP9mS9UE.webp",
+  raccoon: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-raccoon-9HJNTE7q4M8N6uwLadWPoc.webp",
+  moon: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/bear-moon-3UC9KsEkGPfVd2noM9Mbm8.webp",
 
   // 背景（全新场景）
   heroBg: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363113146/4byKXnSfmNJ8D24Qt3bNEe/hero-forest-v2_2c75b0be.png",
@@ -60,13 +67,107 @@ export interface BearSkin {
   image: string;
   description: string;
   personality: string;
+  /** 稀有度：common | rare | epic | legendary */
+  rarity: "common" | "rare" | "epic" | "legendary";
+  /** 特殊技能描述 */
+  skill: string;
+  /** 主题色 */
+  themeColor: string;
 }
 
 export const BEAR_SKINS: BearSkin[] = [
-  { name: "可可", type: "grizzly", image: BEAR_IMAGES.grizzly, description: "热情活泼的棕熊探险家，背着绿色书包去冒险", personality: "热情型" },
-  { name: "圆圆", type: "panda", image: BEAR_IMAGES.panda, description: "爱看书的熊猫学霸，戴着红色围巾超可爱", personality: "学霸型" },
-  { name: "冰冰", type: "polar", image: BEAR_IMAGES.polar, description: "酷酷的北极熊，戴着蓝色飞行员眼镜", personality: "冷酷型" },
+  // ── 初始三只（common）──────────────────────────────
+  {
+    name: "可可",
+    type: "grizzly",
+    image: BEAR_IMAGES.grizzly,
+    description: "热情活泼的棕熊探险家，背着绿色书包去冒险",
+    personality: "热情型",
+    rarity: "common",
+    skill: "探险加成：户外知识学习效率 +10%",
+    themeColor: "#CD7F32",
+  },
+  {
+    name: "圆圆",
+    type: "panda",
+    image: BEAR_IMAGES.panda,
+    description: "爱看书的熊猫学霸，戴着红色围巾超可爱",
+    personality: "学霸型",
+    rarity: "common",
+    skill: "书虫光环：阅读类任务经验 +10%",
+    themeColor: "#2D2D2D",
+  },
+  {
+    name: "冰冰",
+    type: "polar",
+    image: BEAR_IMAGES.polar,
+    description: "酷酷的北极熊，戴着蓝色飞行员眼镜",
+    personality: "冷酷型",
+    rarity: "common",
+    skill: "冰霜专注：连续学习不掉专注度",
+    themeColor: "#78B4D0",
+  },
+
+  // ── 新角色（rare / epic / legendary）──────────────
+  {
+    name: "蜜蜜",
+    type: "honey",
+    image: BEAR_IMAGES.honey,
+    description: "金色蜜糖熊，戴着蜂巢帽，手持蜂蜜棒，甜甜的笑容能治愈一切",
+    personality: "治愈型",
+    rarity: "rare",
+    skill: "蜜糖治愈：疲劳恢复速度 +20%",
+    themeColor: "#F5A623",
+  },
+  {
+    name: "小红",
+    type: "redPanda",
+    image: BEAR_IMAGES.redPanda,
+    description: "戴着贝雷帽的小画家，穿着沾满颜料的画衣，灵感无限",
+    personality: "艺术型",
+    rarity: "rare",
+    skill: "灵感迸发：创意类任务经验 +15%",
+    themeColor: "#D4511E",
+  },
+  {
+    name: "阳阳",
+    type: "sun",
+    image: BEAR_IMAGES.sun,
+    description: "戴墨镜穿花衬衫的马来熊，胸前金色月牙标记，永远充满活力",
+    personality: "阳光型",
+    rarity: "epic",
+    skill: "阳光普照：所有好友获得心情加成",
+    themeColor: "#2C3E50",
+  },
+  {
+    name: "探探",
+    type: "raccoon",
+    image: BEAR_IMAGES.raccoon,
+    description: "穿着侦探风衣的小浣熊，手持放大镜，没有他找不到的答案",
+    personality: "侦探型",
+    rarity: "epic",
+    skill: "线索追踪：解题正确率 +15%",
+    themeColor: "#7F8C8D",
+  },
+  {
+    name: "月月",
+    type: "moon",
+    image: BEAR_IMAGES.moon,
+    description: "身披星空斗篷的月熊巫师，胸前新月标记闪烁，掌握神秘的知识魔法",
+    personality: "神秘型",
+    rarity: "legendary",
+    skill: "星辰魔法：所有经验获取 +25%",
+    themeColor: "#2C3E6B",
+  },
 ];
+
+/** 稀有度配置 */
+export const RARITY_CONFIG = {
+  common: { label: "普通", color: "#8B9DAF", bgColor: "#F0F4F8", borderColor: "#C8D6E5", stars: 1 },
+  rare: { label: "稀有", color: "#3498DB", bgColor: "#EBF5FF", borderColor: "#85C1E9", stars: 2 },
+  epic: { label: "史诗", color: "#9B59B6", bgColor: "#F5EEFF", borderColor: "#BB8FCE", stars: 3 },
+  legendary: { label: "传说", color: "#F39C12", bgColor: "#FFF8E1", borderColor: "#F7DC6F", stars: 4 },
+} as const;
 
 export interface BearEmotion {
   name: string;

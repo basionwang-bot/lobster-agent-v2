@@ -113,6 +113,13 @@
       "when": 1774252179882,
       "tag": "0015_wild_enchantress",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "5",
+      "when": 1774689275337,
+      "tag": "0016_parallel_maggott",
+      "breakpoints": true
     }
   ]
 }

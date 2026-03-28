@@ -63,8 +63,8 @@ export const bears = mysqlTable("bears", {
   userId: int("userId").notNull(),
   /** Bear name given by user */
   bearName: varchar("bearName", { length: 64 }).notNull(),
-  /** Bear type: grizzly (可可), panda (圆圆), polar (冰冰) */
-  bearType: mysqlEnum("bearType", ["grizzly", "panda", "polar"]).notNull(),
+  /** Bear type: grizzly (可可), panda (圆圆), polar (冰冰), honey (蜜蜜), redPanda (小红), sun (阳阳), raccoon (探探), moon (月月) */
+  bearType: mysqlEnum("bearType", ["grizzly", "panda", "polar", "honey", "redPanda", "sun", "raccoon", "moon"]).notNull(),
   /** Personality style affects AI system prompt */
   personality: mysqlEnum("personality", ["teacher", "friend", "cool"]).default("friend").notNull(),
   /** Current tier/rank */

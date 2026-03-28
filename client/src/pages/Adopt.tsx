@@ -1,17 +1,19 @@
 /*
  * 熊 Agent — 领养小熊
- * 选择你的小熊伙伴：可可、圆圆、冰冰
+ * 选择你的小熊伙伴：8种角色可选（含稀有度标识）
  * 接入真实 tRPC API
  */
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, ChevronRight, Check, Loader2 } from "lucide-react";
+import { Heart, ChevronRight, Check, Loader2, Star } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import Navbar from "@/components/Navbar";
-import { BEAR_IMAGES, BEAR_SKINS } from "@/lib/bearAssets";
+import { BEAR_IMAGES, BEAR_SKINS, RARITY_CONFIG } from "@/lib/bearAssets";
 import { toast } from "sonner";
+
+type BearType = "grizzly" | "panda" | "polar" | "honey" | "redPanda" | "sun" | "raccoon" | "moon";
 
 const personalities = [
   { id: "teacher" as const, label: "老师型", desc: "严谨认真，循序渐进" },
@@ -21,7 +23,7 @@ const personalities = [
 
 export default function Adopt() {
   const [step, setStep] = useState(0);
-  const [selectedBear, setSelectedBear] = useState<"grizzly" | "panda" | "polar" | null>(null);
+  const [selectedBear, setSelectedBear] = useState<BearType | null>(null);
   const [selectedPersonality, setSelectedPersonality] = useState<"teacher" | "friend" | "cool" | null>(null);
   const [bearName, setBearName] = useState("");
   const [, navigate] = useLocation();
@@ -85,6 +87,10 @@ export default function Adopt() {
 
   const stepLabels = ["选择小熊", "设定性格", "取个名字"];
 
+  // Get selected bear's image for step 2
+  const selectedBearSkin = BEAR_SKINS.find(b => b.type === selectedBear);
+  const selectedBearImage = selectedBearSkin?.image || BEAR_IMAGES.grizzly;
+
   if (authLoading || bearQuery.isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -97,7 +103,7 @@ export default function Adopt() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="container py-8 max-w-3xl">
+      <div className="container py-8 max-w-4xl">
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
           <h1 className="text-3xl font-black" style={{ color: "oklch(0.30 0.06 55)" }}>领养你的学习小熊</h1>
@@ -132,32 +138,57 @@ export default function Adopt() {
           {step === 0 && (
             <motion.div key="step0" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
               <h2 className="text-xl font-bold text-center mb-6" style={{ color: "oklch(0.30 0.06 55)" }}>选择你的小熊伙伴</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {BEAR_SKINS.map((bear) => (
-                  <motion.div
-                    key={bear.type}
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => setSelectedBear(bear.type as "grizzly" | "panda" | "polar")}
-                    className={`bear-card p-6 text-center cursor-pointer transition-all ${
-                      selectedBear === bear.type ? "ring-2 shadow-lg" : ""
-                    }`}
-                    style={selectedBear === bear.type ? { borderColor: "oklch(0.52 0.09 55)", boxShadow: "0 0 20px oklch(0.52 0.09 55 / 0.15)" } : {}}
-                  >
-                    <motion.img
-                      src={bear.image}
-                      alt={bear.name}
-                      className="w-28 h-28 mx-auto mb-4 object-contain"
-                      animate={selectedBear === bear.type ? { y: [0, -8, 0] } : {}}
-                      transition={{ duration: 2, repeat: Infinity }}
-                    />
-                    <h3 className="font-bold text-lg" style={{ color: "oklch(0.30 0.06 55)" }}>{bear.name}</h3>
-                    <p className="text-xs text-muted-foreground mt-1">{bear.description}</p>
-                    <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold" style={{ background: "oklch(0.52 0.09 55 / 0.08)", color: "oklch(0.42 0.09 55)" }}>
-                      {bear.personality}
-                    </span>
-                  </motion.div>
-                ))}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                {BEAR_SKINS.map((bear) => {
+                  const rConfig = RARITY_CONFIG[bear.rarity];
+                  const isSelected = selectedBear === bear.type;
+                  return (
+                    <motion.div
+                      key={bear.type}
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => setSelectedBear(bear.type as BearType)}
+                      className={`bear-card p-4 text-center cursor-pointer transition-all relative overflow-hidden ${
+                        isSelected ? "ring-2 shadow-lg" : ""
+                      }`}
+                      style={isSelected ? { borderColor: bear.themeColor, boxShadow: `0 0 20px ${bear.themeColor}25` } : {}}
+                    >
+                      {/* Rarity badge */}
+                      <div className="absolute top-2 right-2">
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[9px] font-bold text-white"
+                          style={{ background: rConfig.color }}
+                        >
+                          {rConfig.label}
+                        </span>
+                      </div>
+
+                      <motion.img
+                        src={bear.image}
+                        alt={bear.name}
+                        className="w-24 h-24 mx-auto mb-3 object-contain"
+                        animate={isSelected ? { y: [0, -8, 0] } : {}}
+                        transition={{ duration: 2, repeat: Infinity }}
+                      />
+
+                      {/* Rarity stars */}
+                      <div className="flex justify-center gap-0.5 mb-1">
+                        {Array.from({ length: rConfig.stars }).map((_, i) => (
+                          <Star key={i} className="w-2.5 h-2.5 fill-current" style={{ color: rConfig.color }} />
+                        ))}
+                      </div>
+
+                      <h3 className="font-bold text-sm" style={{ color: "oklch(0.30 0.06 55)" }}>{bear.name}</h3>
+                      <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2">{bear.description}</p>
+                      <span
+                        className="inline-block mt-2 px-2 py-0.5 rounded-full text-[9px] font-bold"
+                        style={{ background: bear.themeColor + "12", color: bear.themeColor }}
+                      >
+                        {bear.personality}
+                      </span>
+                    </motion.div>
+                  );
+                })}
               </div>
             </motion.div>
           )}
@@ -195,12 +226,18 @@ export default function Adopt() {
               <h2 className="text-xl font-bold text-center mb-6" style={{ color: "oklch(0.30 0.06 55)" }}>给你的小熊取个名字</h2>
               <div className="max-w-sm mx-auto text-center">
                 <motion.img
-                  src={selectedBear === "panda" ? BEAR_IMAGES.panda : selectedBear === "polar" ? BEAR_IMAGES.polar : BEAR_IMAGES.grizzly}
+                  src={selectedBearImage}
                   alt="你的小熊"
                   className="w-32 h-32 mx-auto mb-6 object-contain"
                   animate={{ y: [0, -8, 0] }}
                   transition={{ duration: 2, repeat: Infinity }}
                 />
+                {selectedBearSkin && (
+                  <p className="text-sm text-muted-foreground mb-4">
+                    你选择了 <strong style={{ color: selectedBearSkin.themeColor }}>{selectedBearSkin.name}</strong>
+                    {" "}— {selectedBearSkin.skill}
+                  </p>
+                )}
                 <input
                   type="text"
                   value={bearName}

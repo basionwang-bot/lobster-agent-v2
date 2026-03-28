@@ -188,7 +188,7 @@ const bearRouter = router({
   adopt: protectedProcedure
     .input(z.object({
       bearName: z.string().min(1).max(32),
-      bearType: z.enum(["grizzly", "panda", "polar"]),
+      bearType: z.enum(["grizzly", "panda", "polar", "honey", "redPanda", "sun", "raccoon", "moon"]),
       personality: z.enum(["teacher", "friend", "cool"]),
     }))
     .mutation(async ({ ctx, input }) => {
