@@ -4,7 +4,10 @@
  */
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Zap, Shield, MessageCircle, Award, Loader2, BookOpen, Sparkles, RefreshCw, ChevronRight, GraduationCap, BarChart3, Share2, Copy, Link2, Trash2, Eye, Clock, Timer, CalendarCheck, Heart, Utensils, Bath, Moon, Gamepad2, CheckCircle2, Gift, Flame } from "lucide-react";
+import { Brain, Zap, Shield, MessageCircle, Award, Loader2, BookOpen, Sparkles, RefreshCw, ChevronRight, GraduationCap, BarChart3, Share2, Copy, Link2, Trash2, Eye, Clock, Timer, CalendarCheck, Heart, Utensils, Bath, Moon, Gamepad2, CheckCircle2, Gift, Flame, ClipboardList, Star, Circle, Target, Trophy, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
@@ -62,7 +65,7 @@ const getMasteryLabel = (m: number) => {
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const { isAuthenticated, loading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<"overview" | "knowledge">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "knowledge" | "tasks">("overview");
   const [extracting, setExtracting] = useState(false);
 
   const bearQuery = trpc.bear.mine.useQuery(undefined, {
@@ -87,6 +90,36 @@ export default function Dashboard() {
 
   const reportLimitQuery = trpc.learningTime.canGenerateReport.useQuery(undefined, {
     enabled: isAuthenticated,
+  });
+
+  // Parent-assigned tasks
+  const parentTasksQuery = trpc.parentTask.myAssignedTasks.useQuery(undefined, {
+    enabled: isAuthenticated,
+    retry: false,
+  });
+  const [showTaskNotification, setShowTaskNotification] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [showCompleteDialog, setShowCompleteDialog] = useState(false);
+  const [completionNotes, setCompletionNotes] = useState("");
+
+  const startTaskMutation = trpc.parentTask.startTask.useMutation({
+    onSuccess: () => {
+      toast.success("任务已开始！加油！");
+      parentTasksQuery.refetch();
+      setSelectedTask(null);
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  const completeTaskMutation = trpc.parentTask.completeTask.useMutation({
+    onSuccess: (data) => {
+      toast.success(`任务完成！获得 ${data.xpAwarded} XP！🎉`);
+      parentTasksQuery.refetch();
+      bearQuery.refetch();
+      setShowCompleteDialog(false);
+      setSelectedTask(null);
+      setCompletionNotes("");
+    },
+    onError: (err) => toast.error(err.message),
   });
 
   // Daily tasks
@@ -172,6 +205,16 @@ export default function Dashboard() {
     }
   }, [authLoading, isAuthenticated, bearQuery.isFetched, bearQuery.data, navigate]);
 
+  // Show task notification when student has pending tasks
+  useEffect(() => {
+    if (parentTasksQuery.data) {
+      const pendingTasks = parentTasksQuery.data.filter((t: any) => t.status === "pending" || t.status === "in_progress");
+      if (pendingTasks.length > 0) {
+        setShowTaskNotification(true);
+      }
+    }
+  }, [parentTasksQuery.data]);
+
   const handleExtractAll = async () => {
     setExtracting(true);
     try {
@@ -243,6 +286,19 @@ export default function Dashboard() {
             知识点梳理
             {stats && stats.total > 0 && (
               <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20">{stats.total}</span>
+            )}
+          </button>
+          <button
+            onClick={() => setActiveTab("tasks")}
+            className={`px-5 py-2.5 rounded-full text-sm font-bold transition-all relative ${activeTab === "tasks" ? "text-white shadow-md" : "text-muted-foreground hover:bg-muted"}`}
+            style={activeTab === "tasks" ? { background: "oklch(0.55 0.15 30)" } : {}}
+          >
+            <ClipboardList className="w-4 h-4 inline-block mr-1.5 -mt-0.5" />
+            任务看板
+            {parentTasksQuery.data && parentTasksQuery.data.filter((t: any) => t.status === "pending" || t.status === "in_progress").length > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center text-white" style={{ background: "oklch(0.55 0.15 30)" }}>
+                {parentTasksQuery.data.filter((t: any) => t.status === "pending" || t.status === "in_progress").length}
+              </span>
             )}
           </button>
           <button
@@ -381,7 +437,7 @@ export default function Dashboard() {
         </AnimatePresence>
 
         <AnimatePresence mode="wait">
-          {activeTab === "overview" ? (
+          {activeTab === "overview" && (
             <motion.div key="overview" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
               {/* Top: Bear Profile + Stats */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
@@ -707,7 +763,8 @@ export default function Dashboard() {
                 </div>
               </motion.div>
             </motion.div>
-          ) : (
+          )}
+          {activeTab === "knowledge" && (
             <motion.div key="knowledge" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               {/* Knowledge Points Section */}
 
@@ -873,8 +930,324 @@ export default function Dashboard() {
               )}
             </motion.div>
           )}
+          {activeTab === "tasks" && (
+            <motion.div key="tasks" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+              <TaskBoardSection
+                tasks={parentTasksQuery.data || []}
+                bear={bear}
+                isLoading={parentTasksQuery.isLoading}
+                onStartTask={(task) => {
+                  setSelectedTask(task);
+                  startTaskMutation.mutate({ taskId: task.id });
+                }}
+                onCompleteTask={(task) => {
+                  setSelectedTask(task);
+                  setShowCompleteDialog(true);
+                }}
+                onChatWithBear={(task) => {
+                  navigate(`/chat?taskId=${task.id}`);
+                }}
+              />
+            </motion.div>
+          )}
         </AnimatePresence>
+
+        {/* Task Notification Popup */}
+        <AnimatePresence>
+          {showTaskNotification && parentTasksQuery.data && (() => {
+            const pendingTasks = parentTasksQuery.data.filter((t: any) => t.status === "pending" || t.status === "in_progress");
+            if (pendingTasks.length === 0) return null;
+            return (
+              <motion.div
+                initial={{ opacity: 0, y: 50, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 50, scale: 0.9 }}
+                className="fixed bottom-6 right-6 z-50 max-w-sm"
+              >
+                <div className="bear-card p-5 shadow-2xl border-l-4" style={{ borderLeftColor: "oklch(0.55 0.15 30)" }}>
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: "oklch(0.55 0.15 30 / 0.12)" }}>
+                      <AlertCircle className="w-5 h-5" style={{ color: "oklch(0.55 0.15 30)" }} />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-bold text-sm mb-1" style={{ color: "oklch(0.30 0.06 55)" }}>
+                        📝 你有 {pendingTasks.length} 个任务待完成
+                      </h4>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        {pendingTasks[0].title}{pendingTasks.length > 1 ? ` 等 ${pendingTasks.length} 个任务` : ""}
+                      </p>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          className="text-xs bear-btn"
+                          onClick={() => {
+                            setActiveTab("tasks");
+                            setShowTaskNotification(false);
+                          }}
+                        >
+                          查看任务
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-xs"
+                          onClick={() => setShowTaskNotification(false)}
+                        >
+                          稍后再说
+                        </Button>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setShowTaskNotification(false)}
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })()}
+        </AnimatePresence>
+
+        {/* Complete Task Dialog */}
+        <Dialog open={showCompleteDialog} onOpenChange={(open) => { if (!open) { setShowCompleteDialog(false); setSelectedTask(null); setCompletionNotes(""); } }}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-500" />
+                完成任务
+              </DialogTitle>
+            </DialogHeader>
+            {selectedTask && (
+              <div className="py-4">
+                {bear && (
+                  <div className="flex items-center gap-3 mb-4 p-3 rounded-xl" style={{ background: "oklch(0.55 0.15 155 / 0.06)" }}>
+                    <img src={getBearStateImage(bear.bearType as any, "happy")} alt="" className="w-12 h-12 rounded-xl" />
+                    <p className="text-sm" style={{ color: "oklch(0.40 0.06 55)" }}>
+                      太棒了！你要完成 "{selectedTask.title}" 了吗？我为你骄傲！🎉
+                    </p>
+                  </div>
+                )}
+                <div className="mb-4">
+                  <label className="text-sm font-medium mb-1.5 block">完成心得（可选）</label>
+                  <Textarea
+                    placeholder="写一写你的学习心得..."
+                    value={completionNotes}
+                    onChange={e => setCompletionNotes(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <div className="p-3 rounded-xl text-center" style={{ background: "oklch(0.52 0.09 55 / 0.06)" }}>
+                  <Star className="w-6 h-6 mx-auto mb-1" style={{ color: "oklch(0.52 0.09 55)" }} />
+                  <p className="text-sm font-semibold" style={{ color: "oklch(0.52 0.09 55)" }}>
+                    完成后获得 {selectedTask.xpReward} XP
+                  </p>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setShowCompleteDialog(false); setSelectedTask(null); }}>还没完成</Button>
+              <Button
+                className="bear-btn"
+                onClick={() => selectedTask && completeTaskMutation.mutate({ taskId: selectedTask.id, completionNotes: completionNotes || undefined })}
+                disabled={completeTaskMutation.isPending}
+              >
+                {completeTaskMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                确认完成
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
+    </div>
+  );
+}
+
+// ==================== Task Board Section ====================
+
+const DIFFICULTY_COLORS: Record<string, { bg: string; text: string }> = {
+  easy: { bg: "bg-green-50", text: "text-green-600" },
+  medium: { bg: "bg-amber-50", text: "text-amber-600" },
+  hard: { bg: "bg-red-50", text: "text-red-600" },
+};
+const DIFFICULTY_LABELS: Record<string, string> = { easy: "简单", medium: "中等", hard: "困难" };
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: any }> = {
+  pending: { label: "待开始", color: "oklch(0.55 0.15 30)", bg: "oklch(0.55 0.15 30 / 0.08)", icon: Circle },
+  in_progress: { label: "进行中", color: "oklch(0.50 0.15 250)", bg: "oklch(0.50 0.15 250 / 0.08)", icon: Target },
+  completed: { label: "已完成", color: "oklch(0.50 0.15 155)", bg: "oklch(0.50 0.15 155 / 0.08)", icon: CheckCircle2 },
+  overdue: { label: "已过期", color: "oklch(0.55 0.15 15)", bg: "oklch(0.55 0.15 15 / 0.08)", icon: AlertCircle },
+};
+
+function TaskBoardSection({ tasks, bear, isLoading, onStartTask, onCompleteTask, onChatWithBear }: {
+  tasks: any[];
+  bear: any;
+  isLoading: boolean;
+  onStartTask: (task: any) => void;
+  onCompleteTask: (task: any) => void;
+  onChatWithBear: (task: any) => void;
+}) {
+  const pendingTasks = tasks.filter(t => t.status === "pending");
+  const inProgressTasks = tasks.filter(t => t.status === "in_progress");
+  const completedTasks = tasks.filter(t => t.status === "completed");
+  const overdueTasks = tasks.filter(t => t.status === "overdue");
+  const activeTasks = [...inProgressTasks, ...pendingTasks, ...overdueTasks];
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (tasks.length === 0) {
+    return (
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bear-card p-12 text-center">
+        <ClipboardList className="w-16 h-16 mx-auto mb-4" style={{ color: "oklch(0.80 0.03 55)" }} />
+        <h3 className="text-lg font-bold mb-2" style={{ color: "oklch(0.30 0.06 55)" }}>还没有任务</h3>
+        <p className="text-sm text-muted-foreground">家长还没有给你布置任务，先去和小熊聊聊天吧！</p>
+      </motion.div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stats Summary */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { label: "待开始", count: pendingTasks.length, color: "oklch(0.55 0.15 30)", bg: "oklch(0.55 0.15 30 / 0.08)", icon: Circle },
+          { label: "进行中", count: inProgressTasks.length, color: "oklch(0.50 0.15 250)", bg: "oklch(0.50 0.15 250 / 0.08)", icon: Target },
+          { label: "已完成", count: completedTasks.length, color: "oklch(0.50 0.15 155)", bg: "oklch(0.50 0.15 155 / 0.08)", icon: CheckCircle2 },
+          { label: "总任务", count: tasks.length, color: "oklch(0.52 0.09 55)", bg: "oklch(0.52 0.09 55 / 0.08)", icon: ClipboardList },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <motion.div key={stat.label} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="bear-card p-4 text-center">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-2" style={{ background: stat.bg }}>
+                <Icon className="w-5 h-5" style={{ color: stat.color }} />
+              </div>
+              <p className="text-2xl font-black" style={{ color: stat.color }}>{stat.count}</p>
+              <p className="text-xs text-muted-foreground">{stat.label}</p>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Active Tasks */}
+      {activeTasks.length > 0 && (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bear-card p-6">
+          <h3 className="font-bold text-lg mb-4 flex items-center gap-2" style={{ color: "oklch(0.30 0.06 55)" }}>
+            <Target className="w-5 h-5" style={{ color: "oklch(0.55 0.15 30)" }} />
+            待完成任务
+          </h3>
+          <div className="space-y-3">
+            {activeTasks.map((task, i) => {
+              const statusCfg = STATUS_CONFIG[task.status] || STATUS_CONFIG.pending;
+              const diffCfg = DIFFICULTY_COLORS[task.difficulty] || DIFFICULTY_COLORS.medium;
+              const StatusIcon = statusCfg.icon;
+              return (
+                <motion.div
+                  key={task.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="p-4 rounded-xl border border-border/50 hover:shadow-md transition-all"
+                  style={{ background: statusCfg.bg }}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5" style={{ background: `${statusCfg.color}20` }}>
+                      <StatusIcon className="w-4 h-4" style={{ color: statusCfg.color }} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-sm mb-1" style={{ color: "oklch(0.30 0.06 55)" }}>{task.title}</h4>
+                      {task.description && (
+                        <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{task.description}</p>
+                      )}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {task.subject && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">{task.subject}</span>
+                        )}
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full ${diffCfg.bg} ${diffCfg.text}`}>
+                          {DIFFICULTY_LABELS[task.difficulty] || "中等"}
+                        </span>
+                        {task.expectedMinutes && (
+                          <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                            <Clock className="w-3 h-3" />{task.expectedMinutes}分钟
+                          </span>
+                        )}
+                        <span className="text-[10px] flex items-center gap-0.5" style={{ color: "oklch(0.52 0.09 55)" }}>
+                          <Star className="w-3 h-3" />{task.xpReward} XP
+                        </span>
+                        {task.deadline && (
+                          <span className="text-[10px] text-muted-foreground">
+                            截止：{new Date(task.deadline).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      {task.status === "pending" && (
+                        <Button size="sm" className="text-xs bear-btn" onClick={() => onStartTask(task)}>
+                          开始
+                        </Button>
+                      )}
+                      {task.status === "in_progress" && (
+                        <>
+                          <Button size="sm" variant="outline" className="text-xs" onClick={() => onChatWithBear(task)}>
+                            <MessageCircle className="w-3 h-3 mr-1" />和小熊学
+                          </Button>
+                          <Button size="sm" className="text-xs bear-btn" onClick={() => onCompleteTask(task)}>
+                            完成
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </motion.div>
+      )}
+
+      {/* Completed Tasks */}
+      {completedTasks.length > 0 && (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bear-card p-6">
+          <h3 className="font-bold text-lg mb-4 flex items-center gap-2" style={{ color: "oklch(0.30 0.06 55)" }}>
+            <CheckCircle2 className="w-5 h-5" style={{ color: "oklch(0.50 0.15 155)" }} />
+            已完成任务
+          </h3>
+          <div className="space-y-3">
+            {completedTasks.map((task, i) => (
+              <motion.div
+                key={task.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.05 }}
+                className="p-4 rounded-xl" style={{ background: "oklch(0.50 0.15 155 / 0.04)" }}
+              >
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: "oklch(0.50 0.15 155)" }} />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-bold text-sm line-through opacity-60" style={{ color: "oklch(0.30 0.06 55)" }}>{task.title}</h4>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-[10px] flex items-center gap-0.5" style={{ color: "oklch(0.50 0.15 155)" }}>
+                        <Star className="w-3 h-3" />+{task.xpReward} XP
+                      </span>
+                      {task.completedAt && (
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(task.completedAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }
