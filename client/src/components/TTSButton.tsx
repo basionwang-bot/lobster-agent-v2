@@ -141,10 +141,10 @@ export default function TTSButton({ text, className = "", onPlayingChange }: TTS
       className={`inline-flex items-center justify-center w-6 h-6 rounded-full transition-all
         ${
           status === "playing"
-            ? "bg-[oklch(0.52_0.09_55/0.25)] text-[oklch(0.42_0.09_55)]"
+            ? "bg-[#07C160]/20 text-[#07C160]"
             : status === "error"
             ? "bg-red-50 text-red-400 hover:bg-red-100"
-            : "text-muted-foreground/60 hover:text-[oklch(0.52_0.09_55)] hover:bg-[oklch(0.52_0.09_55/0.1)]"
+            : "text-[#999] hover:text-[#07C160] hover:bg-[#07C160]/10"
         }
         disabled:opacity-50 disabled:cursor-wait
         ${className}`}

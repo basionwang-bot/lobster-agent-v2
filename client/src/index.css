@@ -213,7 +213,7 @@
   margin-top: 0.75em;
   margin-bottom: 0.35em;
   line-height: 1.35;
-  color: oklch(0.25 0.04 55);
+  color: #191919;
 }
 
 .chat-markdown h1 { font-size: 1.25em; }
@@ -263,8 +263,8 @@
 
 /* 行内代码 */
 .chat-markdown :not(pre) > code {
-  background: oklch(0.52 0.09 55 / 0.08);
-  color: oklch(0.42 0.09 55);
+  background: rgba(0, 0, 0, 0.06);
+  color: #333;
   padding: 0.15em 0.35em;
   border-radius: 0.3em;
   font-size: 0.85em;
@@ -294,16 +294,16 @@
 }
 
 .chat-markdown th {
-  background: oklch(0.52 0.09 55 / 0.08);
+  background: rgba(0, 0, 0, 0.04);
   font-weight: 600;
   text-align: left;
   padding: 0.4em 0.6em;
-  border-bottom: 2px solid oklch(0.52 0.09 55 / 0.15);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.1);
 }
 
 .chat-markdown td {
   padding: 0.35em 0.6em;
-  border-bottom: 1px solid oklch(0.90 0.015 85);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .chat-markdown tr:last-child td {
@@ -312,35 +312,35 @@
 
 /* 引用块 */
 .chat-markdown blockquote {
-  border-left: 3px solid oklch(0.52 0.09 55 / 0.4);
+  border-left: 3px solid #07C160;
   padding-left: 0.8em;
   margin: 0.5em 0;
-  color: oklch(0.45 0.03 55);
+  color: #666;
   font-style: italic;
 }
 
 /* 分割线 */
 .chat-markdown hr {
   border: none;
-  border-top: 1px solid oklch(0.90 0.015 85);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
   margin: 0.75em 0;
 }
 
 /* 链接 */
 .chat-markdown a {
-  color: oklch(0.52 0.09 55);
+  color: #576B95;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .chat-markdown a:hover {
-  color: oklch(0.42 0.09 55);
+  color: #3B4D6B;
 }
 
 /* 强调 */
 .chat-markdown strong {
   font-weight: 700;
-  color: oklch(0.25 0.04 55);
+  color: #191919;
 }
 
 /* KaTeX 数学公式样式调整 */

@@ -1,5 +1,5 @@
 /**
- * 语音录制按钮组件
+ * 语音录制按钮组件（微信风格）
  * 点击开始录音 → 再次点击停止 → 自动转写为文字
  */
 import { useState, useRef, useCallback, useEffect } from "react";
@@ -206,19 +206,10 @@ export default function VoiceRecorder({
         animate={{ scale: 1, opacity: 1 }}
         className="flex items-center gap-2"
       >
-        <div
-          className="w-11 h-11 rounded-full flex items-center justify-center"
-          style={{ background: "oklch(0.52 0.09 55 / 0.15)" }}
-        >
-          <Loader2
-            className="w-5 h-5 animate-spin"
-            style={{ color: "oklch(0.52 0.09 55)" }}
-          />
+        <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-[#07C160]/15">
+          <Loader2 className="w-5 h-5 animate-spin text-[#07C160]" />
         </div>
-        <span
-          className="text-xs font-medium"
-          style={{ color: "oklch(0.52 0.09 55)" }}
-        >
+        <span className="text-xs font-medium text-[#07C160]">
           识别中...
         </span>
       </motion.div>
@@ -238,17 +229,17 @@ export default function VoiceRecorder({
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
           onClick={cancelRecording}
-          className="w-9 h-9 rounded-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 transition"
+          className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E5E5E5] hover:bg-[#D9D9D9] transition"
           title="取消录音"
         >
-          <X className="w-4 h-4 text-gray-500" />
+          <X className="w-4 h-4 text-[#999]" />
         </motion.button>
 
         {/* Recording indicator + timer */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 border border-red-200">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200">
           {/* Pulsing dot */}
           <motion.div
-            className="w-2.5 h-2.5 rounded-full bg-red-500"
+            className="w-2 h-2 rounded-full bg-red-500"
             animate={{ opacity: [1, 0.3, 1] }}
             transition={{ duration: 1, repeat: Infinity }}
           />
@@ -262,8 +253,7 @@ export default function VoiceRecorder({
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
           onClick={stopRecording}
-          className="w-11 h-11 rounded-full flex items-center justify-center text-white shadow-md"
-          style={{ background: "oklch(0.55 0.20 25)" }}
+          className="w-10 h-10 rounded-lg flex items-center justify-center text-white shadow-sm bg-[#FA5151] hover:bg-[#E84545]"
           title="停止录音并识别"
         >
           <Square className="w-4 h-4 fill-current" />
@@ -275,27 +265,23 @@ export default function VoiceRecorder({
   // Default state: mic button
   return (
     <motion.button
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.95 }}
       onClick={startRecording}
       disabled={disabled}
-      className="w-11 h-11 rounded-full flex items-center justify-center transition shadow-sm disabled:opacity-40"
-      style={{
-        background: permissionDenied
-          ? "oklch(0.70 0.05 55 / 0.3)"
-          : "oklch(0.52 0.09 55 / 0.12)",
-        color: permissionDenied
-          ? "oklch(0.50 0.05 55)"
-          : "oklch(0.52 0.09 55)",
-      }}
+      className={`w-10 h-10 rounded-lg flex items-center justify-center transition shrink-0 disabled:opacity-40 ${
+        permissionDenied
+          ? "bg-[#F0F0F0] text-[#B2B2B2]"
+          : "bg-white border border-[#D9D9D9] text-[#555] hover:bg-[#F5F5F5]"
+      }`}
       title={
         permissionDenied ? "麦克风权限被拒绝，请在浏览器设置中允许" : "按住说话"
       }
     >
       {permissionDenied ? (
-        <MicOff className="w-5 h-5" />
+        <MicOff className="w-4.5 h-4.5" />
       ) : (
-        <Mic className="w-5 h-5" />
+        <Mic className="w-4.5 h-4.5" />
       )}
     </motion.button>
   );
