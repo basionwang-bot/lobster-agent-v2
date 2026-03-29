@@ -459,7 +459,21 @@ function DiscussionPanel({
   );
 }
 
-// ─── Teaching Actions Player ─────────────────────────────────────────
+// ─── Teaching Actions Player (with TTS Voice) ──────────────────────────
+
+/** Strip markdown so TTS sounds natural */
+function cleanForTTS(raw: string): string {
+  return raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1")
+    .replace(/`{1,3}[^`]*`{1,3}/g, "")
+    .replace(/#{1,6}\s/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[-*>|]/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
 
 function ActionsPlayer({
   actions,
@@ -472,7 +486,18 @@ function ActionsPlayer({
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const [ttsStatus, setTtsStatus] = useState<"idle" | "loading" | "playing" | "error">("idle");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Map<number, string>>(new Map());
+  const isPlayingRef = useRef(false); // Track playing state for async callbacks
+  const currentIndexRef = useRef(0);
+
+  const ttsMutation = trpc.voice.tts.useMutation();
+  const ttsEnabledQuery = trpc.aiConfig.isTtsEnabled.useQuery(undefined, {
+    staleTime: 60_000,
+    retry: false,
+  });
+  const ttsEnabled = ttsEnabledQuery.data?.enabled ?? false;
 
   const speechActions = useMemo(
     () => actions.filter(a => a.type === "speech"),
@@ -481,8 +506,16 @@ function ActionsPlayer({
 
   const currentSpeech = speechActions[currentIndex];
 
+  // Keep refs in sync
   useEffect(() => {
-    // Process spotlight actions
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+  useEffect(() => {
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
+
+  // Process spotlight actions
+  useEffect(() => {
     const currentAction = actions[currentIndex];
     if (currentAction?.type === "spotlight" && currentAction.params?.elementId) {
       onSpotlight(currentAction.params.elementId);
@@ -490,32 +523,203 @@ function ActionsPlayer({
     return () => onSpotlight(null);
   }, [currentIndex]);
 
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  // Generate TTS audio for a given index
+  const generateTTS = useCallback(async (index: number): Promise<string | null> => {
+    // Check cache first
+    const cached = audioCacheRef.current.get(index);
+    if (cached) return cached;
+
+    const speech = speechActions[index];
+    if (!speech?.content) return null;
+
+    const cleaned = cleanForTTS(speech.content);
+    if (!cleaned) return null;
+
+    const truncated = cleaned.length > 4000 ? cleaned.slice(0, 4000) : cleaned;
+
+    try {
+      const result = await ttsMutation.mutateAsync({ text: truncated });
+      audioCacheRef.current.set(index, result.audioUrl);
+      return result.audioUrl;
+    } catch (err) {
+      console.error("TTS generation error for index", index, err);
+      return null;
+    }
+  }, [speechActions, ttsMutation]);
+
+  // Preload next speech audio
+  const preloadNext = useCallback((fromIndex: number) => {
+    const nextIdx = fromIndex + 1;
+    if (nextIdx < speechActions.length && !audioCacheRef.current.has(nextIdx)) {
+      generateTTS(nextIdx).catch(() => {}); // Fire and forget
+    }
+  }, [speechActions.length, generateTTS]);
+
+  // Play audio for a specific index
+  const playAudioForIndex = useCallback(async (index: number) => {
+    // Stop current audio
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+
+    if (!ttsEnabled) {
+      // Fallback: text-only auto-advance with timer
+      setTtsStatus("playing");
+      const timer = setTimeout(() => {
+        if (!isPlayingRef.current) return;
+        if (currentIndexRef.current >= speechActions.length - 1) {
+          setIsPlaying(false);
+          setTtsStatus("idle");
+        } else {
+          setCurrentIndex(prev => prev + 1);
+        }
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+
+    setTtsStatus("loading");
+
+    const audioUrl = await generateTTS(index);
+    if (!audioUrl) {
+      setTtsStatus("error");
+      // Auto-advance after error with delay
+      setTimeout(() => {
+        if (!isPlayingRef.current) return;
+        setTtsStatus("idle");
+        if (currentIndexRef.current >= speechActions.length - 1) {
+          setIsPlaying(false);
+        } else {
+          setCurrentIndex(prev => prev + 1);
+        }
+      }, 3000);
+      return;
+    }
+
+    // Start preloading next
+    preloadNext(index);
+
+    const audio = new Audio(audioUrl);
+    audioRef.current = audio;
+
+    audio.onended = () => {
+      setTtsStatus("idle");
+      if (!isPlayingRef.current) return;
+      // Auto-advance to next speech
+      if (currentIndexRef.current >= speechActions.length - 1) {
+        setIsPlaying(false);
+      } else {
+        setCurrentIndex(prev => prev + 1);
+      }
+    };
+
+    audio.onerror = () => {
+      setTtsStatus("error");
+      audioCacheRef.current.delete(index);
+      setTimeout(() => {
+        setTtsStatus("idle");
+        if (!isPlayingRef.current) return;
+        if (currentIndexRef.current >= speechActions.length - 1) {
+          setIsPlaying(false);
+        } else {
+          setCurrentIndex(prev => prev + 1);
+        }
+      }, 2000);
+    };
+
+    try {
+      await audio.play();
+      setTtsStatus("playing");
+    } catch (err) {
+      console.error("Audio play error:", err);
+      setTtsStatus("error");
+      setTimeout(() => setTtsStatus("idle"), 2000);
+    }
+  }, [ttsEnabled, generateTTS, preloadNext, speechActions.length]);
+
+  // When isPlaying changes or currentIndex changes while playing, trigger audio
   useEffect(() => {
     if (isPlaying) {
-      timerRef.current = setInterval(() => {
-        setCurrentIndex(prev => {
-          if (prev >= speechActions.length - 1) {
-            setIsPlaying(false);
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 5000); // 5 seconds per speech
+      playAudioForIndex(currentIndex);
+    } else {
+      // Stop audio when paused
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      setTtsStatus("idle");
     }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isPlaying, speechActions.length]);
+  }, [isPlaying, currentIndex]);
+
+  // Handle play/pause toggle
+  const togglePlay = useCallback(() => {
+    if (isPlaying) {
+      setIsPlaying(false);
+    } else {
+      setIsPlaying(true);
+    }
+  }, [isPlaying]);
+
+  // Handle manual navigation
+  const goToPrev = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setTtsStatus("idle");
+    setCurrentIndex(prev => Math.max(0, prev - 1));
+  }, []);
+
+  const goToNext = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setTtsStatus("idle");
+    setCurrentIndex(prev => Math.min(speechActions.length - 1, prev + 1));
+  }, [speechActions.length]);
 
   if (!speechActions.length) return null;
 
   return (
     <div className="mt-4 p-4 rounded-2xl" style={{ background: "oklch(0.52 0.09 55 / 0.06)" }}>
       <div className="flex items-start gap-3">
-        <div className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xl"
-          style={{ background: "oklch(0.52 0.09 55 / 0.15)" }}>
-          {teacherConfig?.avatar || "🐻"}
+        {/* Teacher avatar with voice indicator */}
+        <div className="relative shrink-0">
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center text-xl"
+            style={{ background: "oklch(0.52 0.09 55 / 0.15)" }}
+          >
+            {teacherConfig?.avatar || "🐻"}
+          </div>
+          {ttsStatus === "playing" && (
+            <motion.div
+              className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center"
+              style={{ background: "oklch(0.52 0.09 55)" }}
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 1, repeat: Infinity }}
+            >
+              <Volume2 className="w-2.5 h-2.5 text-white" />
+            </motion.div>
+          )}
+          {ttsStatus === "loading" && (
+            <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center"
+              style={{ background: "oklch(0.52 0.09 55)" }}>
+              <Loader2 className="w-2.5 h-2.5 text-white animate-spin" />
+            </div>
+          )}
         </div>
+
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-bold" style={{ color: "oklch(0.52 0.09 55)" }}>
@@ -524,6 +728,12 @@ function ActionsPlayer({
             <span className="text-xs text-muted-foreground">
               {currentIndex + 1}/{speechActions.length}
             </span>
+            {ttsStatus === "loading" && (
+              <span className="text-xs" style={{ color: "oklch(0.52 0.09 55)" }}>语音加载中...</span>
+            )}
+            {ttsStatus === "playing" && ttsEnabled && (
+              <span className="text-xs" style={{ color: "oklch(0.50 0.10 155)" }}>正在朗读</span>
+            )}
           </div>
           <AnimatePresence mode="wait">
             <motion.div
@@ -540,11 +750,12 @@ function ActionsPlayer({
         </div>
       </div>
 
+      {/* Playback controls */}
       <div className="flex items-center gap-2 mt-3">
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))}
+          onClick={goToPrev}
           disabled={currentIndex === 0}
           className="h-7 px-2"
         >
@@ -553,27 +764,54 @@ function ActionsPlayer({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setIsPlaying(!isPlaying)}
-          className="h-7 px-3"
+          onClick={togglePlay}
+          className={`h-7 px-3 ${isPlaying ? 'border-[oklch(0.52_0.09_55)] text-[oklch(0.52_0.09_55)]' : ''}`}
         >
-          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+          {ttsStatus === "loading" ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : isPlaying ? (
+            <Pause className="w-3.5 h-3.5" />
+          ) : (
+            <Play className="w-3.5 h-3.5" />
+          )}
         </Button>
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setCurrentIndex(Math.min(speechActions.length - 1, currentIndex + 1))}
+          onClick={goToNext}
           disabled={currentIndex >= speechActions.length - 1}
           className="h-7 px-2"
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </Button>
+
+        {/* Voice indicator */}
+        {ttsEnabled && (
+          <div className="flex items-center gap-1 mx-1">
+            {ttsStatus === "playing" ? (
+              <motion.div className="flex items-end gap-0.5 h-4">
+                {[0, 1, 2].map(i => (
+                  <motion.div
+                    key={i}
+                    className="w-0.5 rounded-full"
+                    style={{ background: "oklch(0.52 0.09 55)" }}
+                    animate={{ height: ["4px", "14px", "6px", "12px", "4px"] }}
+                    transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
+                  />
+                ))}
+              </motion.div>
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 text-muted-foreground" />
+            )}
+          </div>
+        )}
+
         <div className="flex-1 h-1.5 rounded-full bg-border overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-300"
-            style={{
-              width: `${((currentIndex + 1) / speechActions.length) * 100}%`,
-              background: "oklch(0.52 0.09 55)",
-            }}
+          <motion.div
+            className="h-full rounded-full"
+            style={{ background: "oklch(0.52 0.09 55)" }}
+            animate={{ width: `${((currentIndex + 1) / speechActions.length) * 100}%` }}
+            transition={{ duration: 0.3 }}
           />
         </div>
       </div>
