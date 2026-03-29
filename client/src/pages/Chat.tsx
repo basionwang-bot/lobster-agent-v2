@@ -1,10 +1,11 @@
-/*
- * 熊 Agent — 对话页（微信风格重设计）
- * 清爽简洁的聊天界面，左侧对话列表 + 右侧消息区
+/**
+ * 熊 Agent — 对话页（温暖森林系风格）
+ * 左侧：小熊信息 + 对话列表 | 右侧：消息区
+ * 保留 TTS 播放、Apple AI 炫彩光效
  */
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Plus, Loader2, MessageCircle, Trash2, ChevronLeft } from "lucide-react";
+import { Send, Plus, Loader2, MessageCircle, Trash2, ChevronLeft, Sparkles } from "lucide-react";
 import VoiceRecorder from "@/components/VoiceRecorder";
 import TTSButton from "@/components/TTSButton";
 import ChatGlowRing from "@/components/ChatGlowRing";
@@ -47,6 +48,29 @@ function shouldShowTimeSeparator(prev: ChatMessage | null, curr: ChatMessage): b
   if (!prev) return true;
   return curr.timestamp.getTime() - prev.timestamp.getTime() > 5 * 60 * 1000; // 5 minutes
 }
+
+// Warm color palette
+const C = {
+  brown: "oklch(0.52 0.09 55)",
+  brownLight: "oklch(0.52 0.09 55 / 0.08)",
+  brownMedium: "oklch(0.52 0.09 55 / 0.15)",
+  brownDark: "oklch(0.42 0.09 55)",
+  forest: "oklch(0.50 0.10 155)",
+  forestLight: "oklch(0.50 0.10 155 / 0.08)",
+  cream: "oklch(0.97 0.01 85)",
+  warmBg: "oklch(0.96 0.015 75)",
+  sidebarBg: "oklch(0.94 0.02 70)",
+  sidebarActive: "oklch(0.52 0.09 55 / 0.12)",
+  sidebarHover: "oklch(0.52 0.09 55 / 0.06)",
+  textDark: "oklch(0.25 0.04 55)",
+  textMuted: "oklch(0.55 0.03 55)",
+  textLight: "oklch(0.70 0.02 55)",
+  border: "oklch(0.90 0.015 85)",
+  userBubble: "oklch(0.52 0.09 55)",
+  userBubbleText: "#fff",
+  bearBubble: "#fff",
+  bearBubbleText: "oklch(0.25 0.04 55)",
+};
 
 export default function Chat() {
   const [, navigate] = useLocation();
@@ -213,6 +237,8 @@ export default function Chat() {
               fullContent += parsed.content;
               setStreamContent(fullContent);
             } else if (parsed.type === "done") {
+              // Refetch conversation list to get auto-generated title
+              convQuery.refetch();
               if (parsed.xp) {
                 bearQuery.refetch();
                 if (parsed.xp.tierChanged) {
@@ -243,7 +269,7 @@ export default function Chat() {
       setIsStreaming(false);
       setStreamContent("");
     }
-  }, [input, isStreaming, activeConversationId, bearQuery]);
+  }, [input, isStreaming, activeConversationId, bearQuery, convQuery]);
 
   const bear = bearQuery.data;
   const currentTier = bear ? BEAR_TIERS[TIER_INDEX[bear.tier] ?? 0] : BEAR_TIERS[0];
@@ -255,10 +281,14 @@ export default function Chat() {
   // User avatar: first character of name
   const userInitial = user?.name?.charAt(0) || "我";
 
+  // Experience progress bar
+  const expForNextLevel = (bear?.level || 1) * 10;
+  const expProgress = bear ? Math.min(100, ((bear.experience % expForNextLevel) / expForNextLevel) * 100) : 0;
+
   if (authLoading || bearQuery.isLoading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-[#EDEDED]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#07C160]" />
+      <div className="h-screen flex items-center justify-center" style={{ background: C.cream }}>
+        <Loader2 className="w-8 h-8 animate-spin" style={{ color: C.brown }} />
       </div>
     );
   }
@@ -266,43 +296,79 @@ export default function Chat() {
   if (!bear) return null;
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[#F5F5F5]">
+    <div className="h-screen flex flex-col overflow-hidden" style={{ background: C.warmBg }}>
       <Navbar />
 
       <div className="flex-1 flex overflow-hidden relative">
-        {/* ========== Left Sidebar: Conversation List ========== */}
+        {/* ========== Left Sidebar ========== */}
         <aside
           className={`${
             showSidebar ? "flex" : "hidden lg:flex"
-          } w-full lg:w-72 xl:w-80 flex-col bg-[#E9E9E9] border-r border-[#D9D9D9] shrink-0`}
+          } w-full lg:w-72 xl:w-80 flex-col shrink-0`}
+          style={{ background: C.sidebarBg, borderRight: `1px solid ${C.border}` }}
         >
-          {/* Sidebar Header */}
-          <div className="px-4 py-3 flex items-center justify-between border-b border-[#D9D9D9]">
-            <div className="flex items-center gap-2.5">
-              <img
-                src={bearAvatar}
+          {/* Bear Info Card */}
+          <div className="px-4 pt-4 pb-3">
+            <div
+              className="rounded-2xl p-3.5 flex items-center gap-3"
+              style={{ background: C.brownLight, border: `1px solid ${C.border}` }}
+            >
+              <motion.img
+                src={activeBearImage}
                 alt={bear.bearName}
-                className="w-9 h-9 rounded-lg object-cover"
+                className="w-14 h-14 rounded-xl object-cover"
+                animate={isStreaming ? { rotate: [0, -3, 3, 0] } : {}}
+                transition={{ duration: 1.5, repeat: Infinity }}
               />
-              <div>
-                <h3 className="text-sm font-semibold text-[#191919]">{bear.bearName}</h3>
-                <span className="text-[11px] text-[#999]">
-                  {currentTier.rank} · Lv.{bear.level}
-                </span>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-bold truncate" style={{ color: C.textDark }}>
+                  {bear.bearName}
+                </h3>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span
+                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                    style={{ background: currentTier.color + "20", color: currentTier.color }}
+                  >
+                    {currentTier.rank}
+                  </span>
+                  <span className="text-[11px]" style={{ color: C.textMuted }}>
+                    Lv.{bear.level}
+                  </span>
+                </div>
+                {/* XP Progress Bar */}
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: C.brownMedium }}>
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: C.brown }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${expProgress}%` }}
+                      transition={{ duration: 0.5 }}
+                    />
+                  </div>
+                  <span className="text-[9px] font-medium shrink-0" style={{ color: C.textLight }}>
+                    {bear.experience} XP
+                  </span>
+                </div>
               </div>
             </div>
+          </div>
+
+          {/* New Conversation Button */}
+          <div className="px-4 pb-2">
             <button
               onClick={handleNewConversation}
               disabled={createConvMutation.isPending}
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#D4D4D4] transition-colors"
-              title="新建对话"
+              className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-50"
+              style={{ background: C.brown, color: "#fff" }}
             >
-              <Plus className="w-4.5 h-4.5 text-[#555]" />
+              <Plus className="w-4 h-4" />
+              新建对话
             </button>
           </div>
 
           {/* Conversation List */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto px-2 pb-2">
             {convQuery.data?.map((conv) => (
               <div
                 key={conv.id}
@@ -310,26 +376,38 @@ export default function Chat() {
                   setActiveConversationId(conv.id);
                   setShowSidebar(false);
                 }}
-                className={`group flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-[#D9D9D9]/50 ${
-                  activeConversationId === conv.id
-                    ? "bg-[#C9C9C9]"
-                    : "hover:bg-[#DBDBDB]"
-                }`}
+                className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer transition-all mb-0.5"
+                style={{
+                  background: activeConversationId === conv.id ? C.sidebarActive : "transparent",
+                }}
+                onMouseEnter={(e) => {
+                  if (activeConversationId !== conv.id) {
+                    e.currentTarget.style.background = C.sidebarHover;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (activeConversationId !== conv.id) {
+                    e.currentTarget.style.background = "transparent";
+                  }
+                }}
               >
-                <div className="w-10 h-10 rounded-lg bg-[#07C160]/10 flex items-center justify-center shrink-0">
-                  <MessageCircle className="w-5 h-5 text-[#07C160]" />
+                <div
+                  className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                  style={{ background: C.forestLight }}
+                >
+                  <MessageCircle className="w-4.5 h-4.5" style={{ color: C.forest }} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-[#191919] truncate">
+                    <span className="text-sm font-medium truncate" style={{ color: C.textDark }}>
                       {conv.title}
                     </span>
-                    <span className="text-[10px] text-[#B2B2B2] shrink-0 ml-2">
+                    <span className="text-[10px] shrink-0 ml-2" style={{ color: C.textLight }}>
                       {new Date(conv.createdAt).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" })}
                     </span>
                   </div>
-                  <p className="text-xs text-[#999] truncate mt-0.5">
-                    点击继续对话
+                  <p className="text-xs truncate mt-0.5" style={{ color: C.textMuted }}>
+                    {conv.messageCount > 0 ? `${conv.messageCount} 条消息` : "点击开始对话"}
                   </p>
                 </div>
                 <button
@@ -337,18 +415,19 @@ export default function Chat() {
                     e.stopPropagation();
                     setDeletingConvId(conv.id);
                   }}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-[#C0C0C0]"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg"
+                  style={{ color: C.textLight }}
                   title="删除对话"
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-[#999] hover:text-red-500" />
+                  <Trash2 className="w-3.5 h-3.5 hover:text-red-500" />
                 </button>
               </div>
             ))}
             {(!convQuery.data || convQuery.data.length === 0) && (
-              <div className="flex flex-col items-center justify-center py-16 text-[#999]">
+              <div className="flex flex-col items-center justify-center py-16" style={{ color: C.textLight }}>
                 <MessageCircle className="w-10 h-10 mb-3 opacity-30" />
                 <p className="text-sm">暂无对话</p>
-                <p className="text-xs mt-1">点击右上角 + 开始新对话</p>
+                <p className="text-xs mt-1">点击上方按钮开始新对话</p>
               </div>
             )}
           </div>
@@ -360,25 +439,36 @@ export default function Chat() {
           <ChatGlowRing isPlaying={isTtsPlaying} />
 
           {/* Chat Header */}
-          <div className="px-4 py-2.5 flex items-center gap-3 bg-[#EDEDED] border-b border-[#D9D9D9] relative z-10">
+          <div
+            className="px-4 py-2.5 flex items-center gap-3 relative z-10"
+            style={{ background: C.cream, borderBottom: `1px solid ${C.border}` }}
+          >
             {/* Back button for mobile */}
             <button
               onClick={() => setShowSidebar(true)}
-              className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#D9D9D9] transition-colors"
+              className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+              style={{ color: C.textDark }}
             >
-              <ChevronLeft className="w-5 h-5 text-[#191919]" />
+              <ChevronLeft className="w-5 h-5" />
             </button>
             <img
               src={activeBearImage}
               alt={bear.bearName}
-              className="w-9 h-9 rounded-lg object-cover"
+              className="w-9 h-9 rounded-xl object-cover"
             />
             <div className="flex-1 min-w-0">
-              <h2 className="text-sm font-semibold text-[#191919] truncate">
+              <h2 className="text-sm font-bold truncate" style={{ color: C.textDark }}>
                 {bear.bearName}
               </h2>
-              <p className="text-[11px] text-[#999]">
-                {isStreaming ? "正在输入..." : `${currentTier.rank} · 经验值 ${bear.experience}`}
+              <p className="text-[11px]" style={{ color: C.textMuted }}>
+                {isStreaming ? (
+                  <span className="flex items-center gap-1">
+                    <Sparkles className="w-3 h-3 animate-pulse" style={{ color: C.brown }} />
+                    正在思考...
+                  </span>
+                ) : (
+                  `${currentTier.rank} · 经验值 ${bear.experience}`
+                )}
               </p>
             </div>
           </div>
@@ -387,20 +477,25 @@ export default function Chat() {
           <div
             ref={scrollRef}
             className="flex-1 overflow-y-auto relative z-10"
-            style={{ background: "#EDEDED" }}
+            style={{ background: C.warmBg }}
           >
             {/* Empty state */}
             {messages.length === 0 && !isStreaming && (
               <div className="flex flex-col items-center justify-center h-full">
-                <img
+                <motion.img
                   src={activeBearImage}
                   alt={bear.bearName}
-                  className="w-24 h-24 object-contain mb-4 opacity-60"
+                  className="w-28 h-28 object-contain mb-4"
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 3, repeat: Infinity }}
+                  style={{ opacity: 0.7 }}
                 />
-                <p className="text-sm text-[#999]">
+                <p className="text-sm font-medium" style={{ color: C.textMuted }}>
                   嗨！我是{bear.bearName}，今天想学点什么呢？
                 </p>
-                <p className="text-xs text-[#B2B2B2] mt-1">发送消息开始对话吧</p>
+                <p className="text-xs mt-1" style={{ color: C.textLight }}>
+                  发送消息开始对话吧 🐾
+                </p>
               </div>
             )}
 
@@ -415,7 +510,10 @@ export default function Chat() {
                       {/* Time Separator */}
                       {showTime && (
                         <div className="flex justify-center py-2">
-                          <span className="text-[11px] text-[#B2B2B2] bg-[#DADADA] px-2.5 py-0.5 rounded">
+                          <span
+                            className="text-[11px] px-2.5 py-0.5 rounded-full"
+                            style={{ background: C.brownLight, color: C.textMuted }}
+                          >
                             {formatTimeLabel(msg.timestamp)}
                           </span>
                         </div>
@@ -438,7 +536,7 @@ export default function Chat() {
                     <img
                       src={activeBearImage}
                       alt={bear.bearName}
-                      className="w-10 h-10 rounded-lg object-cover shrink-0"
+                      className="w-10 h-10 rounded-xl object-cover shrink-0"
                     />
                     <div className="relative max-w-[75%]">
                       {/* Bubble arrow */}
@@ -450,15 +548,16 @@ export default function Chat() {
                           borderRight: "8px solid #fff",
                         }}
                       />
-                      <div className="bg-white rounded-lg px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] text-sm text-[#191919] leading-relaxed">
+                      <div className="bg-white rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-sm text-sm leading-relaxed" style={{ color: C.bearBubbleText }}>
                         {streamContent ? (
                           <ChatMarkdown isStreaming>{streamContent}</ChatMarkdown>
                         ) : (
-                          <div className="flex gap-1 py-1 px-1">
+                          <div className="flex gap-1.5 py-1 px-1">
                             {[0, 1, 2].map((i) => (
                               <motion.div
                                 key={i}
-                                className="w-1.5 h-1.5 rounded-full bg-[#999]"
+                                className="w-2 h-2 rounded-full"
+                                style={{ background: C.brown }}
                                 animate={{ opacity: [0.3, 1, 0.3] }}
                                 transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
                               />
@@ -474,9 +573,12 @@ export default function Chat() {
           </div>
 
           {/* Input Area */}
-          <div className="bg-[#F5F5F5] border-t border-[#D9D9D9] px-3 py-2.5 relative z-10">
+          <div
+            className="px-3 py-2.5 relative z-10"
+            style={{ background: C.cream, borderTop: `1px solid ${C.border}` }}
+          >
             {user?.isChatDisabled ? (
-              <div className="flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-orange-50 border border-orange-200">
+              <div className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-orange-50 border border-orange-200">
                 <span className="text-sm text-orange-700">你的 AI 聊天功能已被管理员停用，请联系老师了解详情</span>
               </div>
             ) : (
@@ -497,7 +599,13 @@ export default function Chat() {
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
                     placeholder={`问${bear.bearName}任何问题...`}
-                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#D9D9D9] focus:border-[#07C160] focus:outline-none text-sm text-[#191919] placeholder:text-[#B2B2B2] transition-colors"
+                    className="w-full px-3.5 py-2 rounded-xl bg-white text-sm placeholder:opacity-50 transition-colors focus:outline-none"
+                    style={{
+                      border: `1px solid ${C.border}`,
+                      color: C.textDark,
+                    }}
+                    onFocus={(e) => { e.currentTarget.style.borderColor = C.brown; }}
+                    onBlur={(e) => { e.currentTarget.style.borderColor = C.border; }}
                     disabled={isStreaming}
                   />
                 </div>
@@ -505,11 +613,11 @@ export default function Chat() {
                 <button
                   onClick={handleSend}
                   disabled={!input.trim() || isStreaming}
-                  className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all shrink-0 ${
-                    input.trim() && !isStreaming
-                      ? "bg-[#07C160] text-white shadow-sm hover:bg-[#06AD56]"
-                      : "bg-[#E0E0E0] text-[#B2B2B2]"
-                  }`}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center transition-all shrink-0 disabled:opacity-40"
+                  style={{
+                    background: input.trim() && !isStreaming ? C.brown : C.brownLight,
+                    color: input.trim() && !isStreaming ? "#fff" : C.textLight,
+                  }}
                 >
                   {isStreaming ? (
                     <Loader2 className="w-4.5 h-4.5 animate-spin" />
@@ -538,16 +646,17 @@ export default function Chat() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-xl p-6 shadow-xl max-w-sm mx-4"
+              className="bg-white rounded-2xl p-6 shadow-xl max-w-sm mx-4"
             >
-              <h3 className="text-base font-semibold text-[#191919] mb-2 text-center">确认删除</h3>
-              <p className="text-sm text-[#999] mb-5 text-center">
+              <h3 className="text-base font-bold mb-2 text-center" style={{ color: C.textDark }}>确认删除</h3>
+              <p className="text-sm mb-5 text-center" style={{ color: C.textMuted }}>
                 删除后该对话的所有消息将无法恢复
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setDeletingConvId(null)}
-                  className="flex-1 px-4 py-2.5 rounded-lg text-sm text-[#191919] bg-[#F0F0F0] hover:bg-[#E5E5E5] transition-colors font-medium"
+                  className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
+                  style={{ background: C.brownLight, color: C.textDark }}
                 >
                   取消
                 </button>
@@ -558,7 +667,8 @@ export default function Chat() {
                     }
                   }}
                   disabled={deleteConvMutation.isPending}
-                  className="flex-1 px-4 py-2.5 rounded-lg text-sm bg-[#FA5151] text-white hover:bg-[#E84545] transition-colors disabled:opacity-50 font-medium"
+                  className="flex-1 px-4 py-2.5 rounded-xl text-sm text-white font-medium transition-colors disabled:opacity-50"
+                  style={{ background: "oklch(0.55 0.20 25)" }}
                 >
                   {deleteConvMutation.isPending ? "删除中..." : "删除"}
                 </button>
@@ -596,14 +706,17 @@ function MessageBubble({
     >
       {/* Avatar */}
       {isUser ? (
-        <div className="w-10 h-10 rounded-lg bg-[#07C160] flex items-center justify-center text-white text-sm font-bold shrink-0">
+        <div
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
+          style={{ background: C.brown }}
+        >
           {userInitial}
         </div>
       ) : (
         <img
           src={bearAvatar}
           alt={bearName}
-          className="w-10 h-10 rounded-lg object-cover shrink-0"
+          className="w-10 h-10 rounded-xl object-cover shrink-0"
         />
       )}
 
@@ -616,7 +729,7 @@ function MessageBubble({
             style={{
               borderTop: "6px solid transparent",
               borderBottom: "6px solid transparent",
-              borderLeft: "8px solid #95EC69",
+              borderLeft: `8px solid ${C.userBubble}`,
             }}
           />
         ) : (
@@ -625,17 +738,21 @@ function MessageBubble({
             style={{
               borderTop: "6px solid transparent",
               borderBottom: "6px solid transparent",
-              borderRight: "8px solid #fff",
+              borderRight: `8px solid ${C.bearBubble}`,
             }}
           />
         )}
 
         <div
-          className={`rounded-lg px-3 py-2.5 text-sm leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${
+          className={`px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
             isUser
-              ? "bg-[#95EC69] text-[#191919]"
-              : "bg-white text-[#191919]"
+              ? "rounded-2xl rounded-tr-sm"
+              : "rounded-2xl rounded-tl-sm"
           }`}
+          style={{
+            background: isUser ? C.userBubble : C.bearBubble,
+            color: isUser ? C.userBubbleText : C.bearBubbleText,
+          }}
         >
           {msg.role === "assistant" ? (
             <ChatMarkdown>{msg.content}</ChatMarkdown>

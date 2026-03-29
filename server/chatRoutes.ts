@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { sdk } from "./_core/sdk";
+import { invokeLLM } from "./_core/llm";
 import { COOKIE_NAME } from "@shared/const";
 import { parse as parseCookieHeader } from "cookie";
 import * as db from "./db";
@@ -20,6 +21,39 @@ async function authenticateRequest(req: Request) {
   if (!session) return null;
 
   return db.getUserByOpenId(session.openId);
+}
+
+/**
+ * Generate a short title for a conversation based on the user's first message.
+ * Runs in the background (fire-and-forget) so it doesn't block the chat stream.
+ */
+async function generateConversationTitle(conversationId: number, userMessage: string) {
+  try {
+    const result = await invokeLLM({
+      messages: [
+        {
+          role: "system",
+          content: "你是一个对话标题生成器。根据用户的第一条消息，生成一个简短的对话标题（不超过15个字）。只返回标题文字，不要加引号、标点或其他内容。",
+        },
+        {
+          role: "user",
+          content: userMessage,
+        },
+      ],
+    });
+
+    const rawContent = result?.choices?.[0]?.message?.content;
+    const title = typeof rawContent === "string" ? rawContent.trim() : "";
+    if (title && title.length > 0) {
+      // Truncate to 50 chars max for safety
+      const cleanTitle = title.slice(0, 50).replace(/["""'']/g, "");
+      await db.updateConversation(conversationId, { title: cleanTitle });
+      console.log(`[Chat] Auto-generated title for conversation ${conversationId}: ${cleanTitle}`);
+    }
+  } catch (err) {
+    console.error(`[Chat] Failed to generate title for conversation ${conversationId}:`, err);
+    // Non-critical, don't throw
+  }
 }
 
 /**
@@ -68,6 +102,12 @@ chatRouter.post("/api/chat/stream", async (req: Request, res: Response) => {
       role: "user",
       content: message,
     });
+
+    // Auto-generate title if this is the first user message (conversation still has default title)
+    if (conversation.title === "新对话" && conversation.messageCount <= 1) {
+      // Fire-and-forget: generate title in background
+      generateConversationTitle(conversationId, message);
+    }
 
     // Update conversation timing for learning time tracking
     await db.updateConversationTiming(conversationId);
