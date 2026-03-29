@@ -127,6 +127,13 @@
       "when": 1774694208744,
       "tag": "0017_misty_gauntlet",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1774756575880,
+      "tag": "0018_dazzling_victor_mancha",
+      "breakpoints": true
     }
   ]
 }

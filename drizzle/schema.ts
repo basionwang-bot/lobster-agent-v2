@@ -965,3 +965,84 @@ export const dailyChatExpLogs = mysqlTable("daily_chat_exp_logs", {
 
 export type DailyChatExpLog = typeof dailyChatExpLogs.$inferSelect;
 export type InsertDailyChatExpLog = typeof dailyChatExpLogs.$inferInsert;
+
+
+// ==================== PARENT PORTAL & TASK MANAGEMENT ====================
+
+/**
+ * Parent-child bindings — links a parent account to a student account.
+ * Parents can manage tasks and view reports for their bound children.
+ */
+export const parentChildBindings = mysqlTable("parent_child_bindings", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Parent user ID */
+  parentId: int("parentId").notNull(),
+  /** Child (student) user ID */
+  childId: int("childId").notNull(),
+  /** Binding status */
+  status: mysqlEnum("status", ["pending", "active", "revoked"]).default("pending").notNull(),
+  /** How the binding was created: invite_code, qr_code, manual */
+  bindMethod: varchar("bindMethod", { length: 32 }).default("invite_code").notNull(),
+  /** Optional label, e.g. "妈妈", "爸爸" */
+  label: varchar("label", { length: 64 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ParentChildBinding = typeof parentChildBindings.$inferSelect;
+export type InsertParentChildBinding = typeof parentChildBindings.$inferInsert;
+
+/**
+ * Parent tasks — homework/learning tasks created by parents for their children.
+ * Tasks are created from photo OCR or manual input, then assigned to the child's bear.
+ */
+export const parentTasks = mysqlTable("parent_tasks", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Parent who created this task */
+  parentId: int("parentId").notNull(),
+  /** Child (student) who should complete this task */
+  childId: int("childId").notNull(),
+  /** Task title (auto-generated or manual) */
+  title: varchar("title", { length: 256 }).notNull(),
+  /** Detailed task description */
+  description: text("description"),
+  /** Subject category */
+  subject: varchar("subject", { length: 64 }),
+  /** Difficulty level */
+  difficulty: mysqlEnum("difficulty", ["easy", "medium", "hard"]).default("medium").notNull(),
+  /** Task type: homework, reading, review, practice, custom */
+  taskType: mysqlEnum("taskType", ["homework", "reading", "review", "practice", "custom"]).default("homework").notNull(),
+  /** Deadline timestamp */
+  deadline: timestamp("deadline"),
+  /** Expected completion time in minutes */
+  expectedMinutes: int("expectedMinutes").default(60),
+  /** XP reward for completing this task */
+  xpReward: int("xpReward").default(50).notNull(),
+  /** Task status from student perspective */
+  status: mysqlEnum("status", ["pending", "in_progress", "completed", "overdue", "cancelled"]).default("pending").notNull(),
+  /** Original uploaded image URLs (JSON array of strings) — from parent's photo */
+  imageUrls: json("imageUrls"),
+  /** AI-extracted text from the photo (OCR result) */
+  ocrText: text("ocrText"),
+  /** AI-parsed task items from the photo (JSON array of { title, description, subject }) */
+  parsedItems: json("parsedItems"),
+  /** Completion notes from student */
+  completionNotes: text("completionNotes"),
+  /** Student's uploaded answer/proof images (JSON array of strings) */
+  answerImageUrls: json("answerImageUrls"),
+  /** Bear's feedback after task completion */
+  bearFeedback: text("bearFeedback"),
+  /** Conversation ID linked to this task (for chat-based completion) */
+  linkedConversationId: int("linkedConversationId"),
+  /** Actual time spent in minutes */
+  actualMinutes: int("actualMinutes"),
+  /** When the student started working on this task */
+  startedAt: timestamp("startedAt"),
+  /** When the student completed this task */
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ParentTask = typeof parentTasks.$inferSelect;
+export type InsertParentTask = typeof parentTasks.$inferInsert;

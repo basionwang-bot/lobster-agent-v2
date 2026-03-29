@@ -22,6 +22,7 @@ import { blogRouter } from "./blogRouter";
 import { bearMoodRouter } from "./bearMoodRouter";
 import { dailyTasksRouter } from "./dailyTasksRouter";
 import { checkAdoptionEligibility, BEAR_TYPE_RARITY } from "@shared/bearUnlock";
+import { parentTaskRouter } from "./parentTaskRouter";
 
 // ==================== AUTH ROUTER ====================
 
@@ -1633,6 +1634,7 @@ export const appRouter = router({
   blog: blogRouter,
   bearMood: bearMoodRouter,
   dailyTasks: dailyTasksRouter,
+  parentTask: parentTaskRouter,
 });
 
 export type AppRouter = typeof appRouter;

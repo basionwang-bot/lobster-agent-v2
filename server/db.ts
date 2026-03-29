@@ -1,6 +1,6 @@
 import { eq, desc, and, sql, not } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, roleQuotas, dailyUsageRecords, blogPosts, blogLikes, bearMoods, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage, type RoleQuota, type InsertRoleQuota, type DailyUsageRecord, type BlogPost, type InsertBlogPost, type BlogLike, type BearMood, type InsertBearMood, dailyCheckins, dailyCareActions, dailyChatExpLogs, type DailyCheckin, type DailyCareAction, type DailyChatExpLog } from "../drizzle/schema";
+import { type InsertUser, users, classes, bears, conversations, messages, knowledgePoints, parentShareTokens, learningMaterials, generatedCourses, courseChapters, studentCourseProgress, chapterPages, pageQuestions, studentAnswers, examAnalyses, learningPathNodes, aiProviderConfigs, systemSettings, classrooms, classroomScenes, classroomMessages, studentClassroomProgress, userProfiles, followers, friendships, directMessages, roleQuotas, dailyUsageRecords, blogPosts, blogLikes, bearMoods, type InsertClass, type InsertBear, type InsertConversation, type InsertMessage, type InsertKnowledgePoint, type InsertParentShareToken, type InsertLearningMaterial, type InsertGeneratedCourse, type InsertCourseChapter, type InsertStudentCourseProgress, type InsertChapterPage, type InsertPageQuestion, type InsertStudentAnswer, type InsertExamAnalysis, type InsertLearningPathNode, type InsertAiProviderConfig, type AiProviderConfig, type SystemSetting, type InsertClassroom, type InsertClassroomScene, type InsertClassroomMessage, type InsertStudentClassroomProgress, type InsertUserProfile, type InsertFollower, type InsertFriendship, type InsertDirectMessage, type RoleQuota, type InsertRoleQuota, type DailyUsageRecord, type BlogPost, type InsertBlogPost, type BlogLike, type BearMood, type InsertBearMood, dailyCheckins, dailyCareActions, dailyChatExpLogs, type DailyCheckin, type DailyCareAction, type DailyChatExpLog, parentChildBindings, parentTasks, type ParentChildBinding, type InsertParentChildBinding, type ParentTask, type InsertParentTask } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -2514,4 +2514,88 @@ export async function getDailyTasksStatus(userId: number) {
       capped: chatExpToday >= DAILY_CHAT_XP_CAP,
     },
   };
+}
+
+
+// ==================== PARENT-CHILD BINDINGS ====================
+
+export async function createParentChildBinding(data: InsertParentChildBinding) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(parentChildBindings).values(data).$returningId();
+  return result;
+}
+
+export async function getParentBindings(parentId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(parentChildBindings).where(and(eq(parentChildBindings.parentId, parentId), eq(parentChildBindings.status, "active")));
+}
+
+export async function getChildBindings(childId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(parentChildBindings).where(and(eq(parentChildBindings.childId, childId), eq(parentChildBindings.status, "active")));
+}
+
+export async function getBindingByParentAndChild(parentId: number, childId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(parentChildBindings).where(and(eq(parentChildBindings.parentId, parentId), eq(parentChildBindings.childId, childId)));
+  return rows[0] || null;
+}
+
+export async function updateBindingStatus(id: number, status: "pending" | "active" | "revoked") {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(parentChildBindings).set({ status }).where(eq(parentChildBindings.id, id));
+}
+
+// ==================== PARENT TASKS ====================
+
+export async function createParentTask(data: InsertParentTask) {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(parentTasks).values(data).$returningId();
+  return result;
+}
+
+export async function getParentTasksByParent(parentId: number, childId?: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = [eq(parentTasks.parentId, parentId)];
+  if (childId) conditions.push(eq(parentTasks.childId, childId));
+  return db.select().from(parentTasks).where(and(...conditions)).orderBy(desc(parentTasks.createdAt));
+}
+
+export async function getParentTasksByChild(childId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(parentTasks).where(and(eq(parentTasks.childId, childId), not(eq(parentTasks.status, "cancelled")))).orderBy(desc(parentTasks.createdAt));
+}
+
+export async function getParentTaskById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(parentTasks).where(eq(parentTasks.id, id));
+  return rows[0] || null;
+}
+
+export async function updateParentTask(id: number, data: Partial<InsertParentTask>) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(parentTasks).set(data).where(eq(parentTasks.id, id));
+}
+
+export async function deleteParentTask(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(parentTasks).set({ status: "cancelled" as const }).where(eq(parentTasks.id, id));
+}
+
+export async function getActiveTaskCountForChild(childId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db.select({ count: sql<number>`count(*)` }).from(parentTasks).where(and(eq(parentTasks.childId, childId), sql`${parentTasks.status} IN ('pending', 'in_progress')`));
+  return rows[0]?.count || 0;
 }

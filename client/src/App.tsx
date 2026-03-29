@@ -24,6 +24,8 @@ import BearStatus from "./pages/BearStatus";
 import Profile from "./pages/Profile";
 import DirectMessage from "./pages/DirectMessage";
 import BearExchange from "./pages/BearExchange";
+import ParentPortal from "./pages/ParentPortal";
+import TaskBoard from "./pages/TaskBoard";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -53,6 +55,8 @@ function Router() {
       <Route path="/profile" component={Profile} />
       <Route path="/bear-status" component={BearStatus} />
       <Route path="/exchange" component={BearExchange} />
+      <Route path="/parent-portal" component={ParentPortal} />
+      <Route path="/tasks" component={TaskBoard} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

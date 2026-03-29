@@ -363,6 +363,44 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Parent Portal Entry */}
+      <section className="py-12 lg:py-16">
+        <div className="container">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="relative rounded-2xl overflow-hidden p-6 sm:p-10 flex flex-col sm:flex-row items-center gap-6"
+            style={{ background: "linear-gradient(135deg, oklch(0.95 0.02 200), oklch(0.97 0.01 80))", border: "1px solid oklch(0.52 0.09 55 / 0.1)" }}
+          >
+            <div className="flex-1 text-center sm:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-3" style={{ background: "oklch(0.55 0.12 250 / 0.1)", color: "oklch(0.45 0.12 250)" }}>
+                <Users className="w-3.5 h-3.5" />
+                家长专区
+              </div>
+              <h3 className="text-xl sm:text-2xl font-bold mb-2" style={{ color: "oklch(0.28 0.05 55)" }}>
+                家长端 — 学习任务管理
+              </h3>
+              <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
+                拍照上传作业，AI 自动生成任务看板。小熊会督促孩子完成任务，家长随时查看进度。
+              </p>
+            </div>
+            <Link href="/parent-portal">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-sm text-white shrink-0"
+                style={{ background: "oklch(0.52 0.09 55)" }}
+              >
+                <Users className="w-4 h-4" />
+                进入家长端
+                <ArrowRight className="w-4 h-4" />
+              </motion.button>
+            </Link>
+          </motion.div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-16 lg:py-20">
         <div className="container">
